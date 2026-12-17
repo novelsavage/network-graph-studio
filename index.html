@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NetGraph Studio · Moriumi's Corner (Week 12)</title>
+  <meta name="description" content="ブラウザ完結・マルチフォーマット互換（GEXF / GraphML / CSV / JSON）のネットワークグラフ可視化ワークベンチ＆Week 12 ワークショップ資料。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/jpeg" href="assets/mori-icon.jpg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ======================================================================
+       MAIN WORKBENCH (Default View)
+       ====================================================================== -->
+  <div id="app" class="app-shell">
+    <!-- Floating Minimal Top Bar -->
+    <header class="topbar" role="banner">
+      <div class="tb-group tb-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24">
+            <line x1="6" y1="20" x2="15" y2="8" stroke="#2b62a0" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="15" y1="8" x2="22" y2="18" stroke="#2f7d4a" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="6" y1="20" x2="22" y2="18" stroke="#b3b2a8" stroke-width="1.6" stroke-dasharray="2.5 2.5"/>
+            <circle cx="6" cy="20" r="3.6" fill="#2b62a0"/>
+            <circle cx="15" cy="8" r="4.2" fill="#b03f2b"/>
+            <circle cx="22" cy="18" r="3.6" fill="#2f7d4a"/>
+          </svg>
+        </span>
+        <span class="brand-name">NetGraph</span>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <label class="sr-only" for="preset-select">Preset</label>
+        <select id="preset-select" class="tb-select" title="サンプル切替"></select>
+      </div>
+
+      <div class="tb-group tb-tools" role="toolbar" aria-label="Graph tools">
+        <div class="seg" role="group" aria-label="Interaction mode">
+          <button type="button" class="seg-btn is-active" data-mode="select" title="選択・移動 (V)">
+            <span class="ico">↖</span><span data-i18n="modeSelect">選択</span>
+          </button>
+          <button type="button" class="seg-btn" data-mode="connect" title="線を引く (C)">
+            <span class="ico">↗</span><span data-i18n="modeConnect">線を引く</span>
+          </button>
+          <button type="button" class="seg-btn" data-mode="add" title="点を追加 (A)">
+            <span class="ico">＋</span><span data-i18n="modeAdd">点追加</span>
+          </button>
+        </div>
+
+        <button type="button" id="btn-directed" class="tb-btn tb-pill is-on" title="有向 / 無向切替">
+          <span id="directed-label">有向 →</span>
+        </button>
+
+        <div class="seg" role="group" aria-label="Layout">
+          <button type="button" class="seg-btn is-active" data-layout="force" title="力学レイアウト">Force</button>
+          <button type="button" class="seg-btn" data-layout="circle" title="円形配置">Circle</button>
+          <button type="button" class="seg-btn" data-layout="grid" title="格子配置">Grid</button>
+        </div>
+
+        <button type="button" id="btn-fit" class="tb-btn tb-icon-btn" title="全体を表示 (0)" aria-label="全体を表示">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="tb-group tb-actions">
+        <button type="button" id="btn-import" class="tb-btn">
+          <span data-i18n="importBtn">読込</span>
+        </button>
+        <button type="button" id="btn-export" class="tb-btn tb-primary">
+          <span data-i18n="exportBtn">書出</span>
+        </button>
+        <button type="button" id="btn-table-toggle" class="tb-btn is-on" aria-expanded="true">
+          <span data-i18n="tableBtn">表</span>
+        </button>
+        <button type="button" id="btn-lang" class="tb-btn tb-mono" title="日本語 / English">JP / EN</button>
+      </div>
+    </header>
+
+    <!-- ★ Top-Right Mini Slide Thumbnail & Play Trigger -->
+    <button type="button" id="slide-trigger" class="slide-trigger" aria-label="スライドを再生 (P)" title="ワークショップスライドを再生 (P)">
+      <div class="st-thumb" aria-hidden="true">
+        <svg class="st-mini-net" viewBox="0 0 160 90" width="160" height="90">
+          <line x1="16" y1="76" x2="72" y2="62" stroke="#dedcd3" stroke-width="1.3"/>
+          <line x1="72" y1="62" x2="124" y2="38" stroke="#2b62a0" stroke-width="1.4" stroke-opacity="0.38"/>
+          <line x1="124" y1="38" x2="148" y2="18" stroke="#2f7d4a" stroke-width="1.4" stroke-opacity="0.4"/>
+          <line x1="72" y1="62" x2="112" y2="74" stroke="#dedcd3" stroke-width="1.2"/>
+          <circle cx="16" cy="76" r="3" fill="#2b62a0" opacity="0.45"/>
+          <circle cx="72" cy="62" r="3.8" fill="#b03f2b" opacity="0.48"/>
+          <circle cx="124" cy="38" r="3.8" fill="#2f7d4a" opacity="0.52"/>
+          <circle cx="148" cy="18" r="2.8" fill="#8a4f9e" opacity="0.48"/>
+          <circle cx="112" cy="74" r="2.6" fill="#9e6714" opacity="0.42"/>
+        </svg>
+        <div class="st-mini-copy">
+          <span class="st-kicker">WEEK 12 · SA</span>
+          <span class="st-title" id="st-thumb-title">点と線で、<br>世界の構造を見る。</span>
+        </div>
+        <span class="st-play-pill">
+          <span class="st-play-tri">▶</span>
+          <span id="st-play-label">再生 · 9</span>
+        </span>
+      </div>
+    </button>
+
+    <!-- Main Interactive Canvas Area -->
+    <main class="stage-wrap" id="canvas-wrap">
+      <svg id="graph-svg" class="graph-svg" role="application" aria-label="Interactive network graph canvas"></svg>
+
+      <!-- Drag-and-drop full-canvas overlay -->
+      <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
+        <div class="drop-card">
+          <div class="drop-ico">↓</div>
+          <div class="drop-title" data-i18n="dropTitle">ファイルをドロップして読み込み</div>
+          <div class="drop-sub">GEXF · GraphML · CSV (Nodes / Edges) · Graphology / D3 / AUDIOGRAPH JSON</div>
+        </div>
+      </div>
+
+      <!-- Bottom-left Floating Metrics & Legend -->
+      <div class="hud-bottom-left">
+        <div class="metrics-bar" aria-live="polite">
+          <div class="m-chip"><span class="m-k" data-i18n="mNodes">点</span><strong id="stat-nodes" class="m-v">0</strong></div>
+          <div class="m-chip"><span class="m-k" data-i18n="mEdges">線</span><strong id="stat-edges" class="m-v">0</strong></div>
+          <div class="m-chip"><span class="m-k" data-i18n="mDensity">密度</span><strong id="stat-density" class="m-v">0%</strong></div>
+          <div class="m-chip" id="chip-components"><span class="m-k" data-i18n="mComp">島</span><strong id="stat-comp" class="m-v">0</strong></div>
+          <span class="m-div" aria-hidden="true"></span>
+          <label class="m-size-wrap">
+            <span class="m-k" data-i18n="sizeBy">サイズ</span>
+            <select id="size-select" class="m-select">
+              <option value="fixed" data-i18n="szFixed">固定</option>
+              <option value="degree" data-i18n="szDegree">次数</option>
+              <option value="inDegree" data-i18n="szIn">入次数</option>
+              <option value="outDegree" data-i18n="szOut">出次数</option>
+              <option value="betweenness" data-i18n="szBet">媒介中心性</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="legend-card" title="クリックして凡例を編集（画像書出にも反映）">
+          <div class="leg-row">
+            <span class="leg-dot"></span>
+            <input id="legend-node" class="leg-input" type="text" aria-label="点の意味" spellcheck="false">
+          </div>
+          <div class="leg-row">
+            <span class="leg-line" id="legend-line-glyph">→</span>
+            <input id="legend-edge" class="leg-input" type="text" aria-label="線の意味" spellcheck="false">
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-center Dynamic Selection Dock / Hint -->
+      <div id="selection-dock" class="selection-dock" aria-live="polite"></div>
+
+      <!-- Right Slim Live Data Drawer (Nodes / Edges / Quick Paste) -->
+      <aside id="data-drawer" class="data-drawer is-open" aria-label="Data table inspector">
+        <div class="dd-tabs" role="tablist">
+          <button type="button" class="dd-tab is-active" data-dtab="nodes" role="tab" aria-selected="true">
+            <span data-i18n="tabNodes">Nodes (点)</span> <span class="dd-count" id="cnt-nodes">0</span>
+          </button>
+          <button type="button" class="dd-tab" data-dtab="edges" role="tab" aria-selected="false">
+            <span data-i18n="tabEdges">Edges (線)</span> <span class="dd-count" id="cnt-edges">0</span>
+          </button>
+          <button type="button" class="dd-tab" data-dtab="paste" role="tab" aria-selected="false">
+            <span data-i18n="tabPaste">一覧編集</span>
+          </button>
+        </div>
+
+        <div class="dd-body" id="dd-body"></div>
+
+        <div class="dd-foot">
+          <button type="button" id="btn-quick-add" class="dd-foot-btn">＋ <span data-i18n="addRow">行を追加</span></button>
+          <a class="dd-foot-link" href="https://lite.gephi.org/" target="_blank" rel="noopener">Gephi Lite ↗</a>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ======================================================================
+       IMPORT / EXPORT MODAL
+       ====================================================================== -->
+  <div id="modal-backdrop" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-card" id="modal-card">
+      <div class="modal-head">
+        <h2 id="modal-title" class="modal-title"></h2>
+        <button type="button" id="modal-close" class="icon-close" aria-label="閉じる">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       TOAST NOTIFICATION
+       ====================================================================== -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ======================================================================
+       FULLSCREEN 1920x1080 PRESENTATION SLIDE OVERLAY (FLIP from Top-Right)
+       ====================================================================== -->
+  <div id="slide-overlay" class="slide-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Workshop Presentation">
+    <div id="slide-vp">
+      <main id="slide-stage"></main>
+    </div>
+
+    <div id="slide-progress" aria-hidden="true">
+      <div id="slide-progress-bar"></div>
+    </div>
+
+    <nav id="slide-hud" aria-label="Slide controls">
+      <button type="button" class="sh-btn" id="sh-prev" title="前へ (←)" aria-label="前へ">←</button>
+      <button type="button" class="sh-counter" id="sh-counter" title="スライド一覧 (O)">
+        <span id="sh-cur">01</span><span class="sh-sep">/</span><span id="sh-total">09</span>
+      </button>
+      <button type="button" class="sh-btn" id="sh-next" title="次へ (→ / Space)" aria-label="次へ">→</button>
+      <span class="sh-div" aria-hidden="true"></span>
+      <button type="button" class="sh-btn sh-text" id="sh-overview" title="一覧 (O)"><span data-i18n="slOverview">一覧</span> <kbd>O</kbd></button>
+      <button type="button" class="sh-btn sh-text" id="sh-fs" title="全画面 (F)"><span data-i18n="slFs">全画面</span> <kbd>F</kbd></button>
+      <button type="button" class="sh-btn sh-text sh-mono" id="sh-lang">JP / EN</button>
+      <button type="button" class="sh-btn sh-text sh-close" id="sh-close" title="ツールへ戻る (Esc)"><span data-i18n="slBack">ツールへ</span> <kbd>Esc</kbd></button>
+    </nav>
+
+    <!-- Slide Overview Grid Modal -->
+    <div id="slide-ov" class="slide-ov" aria-hidden="true">
+      <div class="slide-ov-inner">
+        <div class="slide-ov-head">
+          <h3 id="slide-ov-title">全9フレーム一覧</h3>
+          <button type="button" id="slide-ov-close" class="icon-close" aria-label="閉じる">✕</button>
+        </div>
+        <div id="slide-ov-grid" class="slide-ov-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/d3.min.js"></script>
+  <script src="vendor/qrcode.min.js"></script>
+  <script src="io.js"></script>
+  <script src="presets.js"></script>
+  <script src="app.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>
