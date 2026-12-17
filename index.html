@@ -17,48 +17,50 @@
        ====================================================================== -->
   <div id="app" class="app-shell">
 
-    <!-- Top-Left: Prominent Preset Switcher Only (No Logo Noise) -->
+    <!-- Top-Left: Prominent Preset Switcher + Inline Rename + New Canvas (+) -->
     <div class="preset-floating" role="region" aria-label="Preset selector">
-      <button type="button" id="preset-pill-btn" class="preset-pill-btn" aria-haspopup="listbox" aria-expanded="false">
-        <span class="preset-pill-icon" aria-hidden="true">
-          <svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="5.5" cy="15.5" r="2.6" fill="currentColor"/>
-            <circle cx="11.5" cy="6" r="3" fill="currentColor"/>
-            <circle cx="17" cy="14.5" r="2.6" fill="currentColor"/>
-            <line x1="7.3" y1="13.2" x2="10" y2="8.6"/>
-            <line x1="13.2" y1="8.4" x2="15.5" y2="12.2"/>
+      <div class="preset-bar-row">
+        <div class="preset-pill-shell">
+          <button type="button" id="preset-pill-btn" class="preset-pill-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span class="preset-pill-icon" aria-hidden="true">
+              <svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="5.5" cy="15.5" r="2.6" fill="currentColor"/>
+                <circle cx="11.5" cy="6" r="3" fill="currentColor"/>
+                <circle cx="17" cy="14.5" r="2.6" fill="currentColor"/>
+                <line x1="7.3" y1="13.2" x2="10" y2="8.6"/>
+                <line x1="13.2" y1="8.4" x2="15.5" y2="12.2"/>
+              </svg>
+            </span>
+            <span class="preset-pill-title" id="preset-pill-title">5人メンション</span>
+            <svg class="preset-pill-caret" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 6.5 L8 10 L11.5 6.5"/>
+            </svg>
+          </button>
+
+          <input type="text" id="preset-rename-input" class="preset-rename-input" aria-label="グラフ名を変更" maxlength="48" spellcheck="false">
+
+          <button type="button" id="btn-rename-graph" class="preset-rename-btn" title="グラフ名を変更" aria-label="グラフ名を変更">
+            <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.6 2.8 L15.2 5.4 L6.4 14.2 L3 15 L3.8 11.6 Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" id="btn-new-canvas" class="new-canvas-btn" title="新しいキャンバス（ゼロから作る）" aria-label="新しいキャンバスを作成">
+          <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M10 4.2 V15.8 M4.2 10 H15.8"/>
           </svg>
-        </span>
-        <span class="preset-pill-text">
-          <span class="preset-pill-badge" id="preset-pill-badge">授業共通例</span>
-          <span class="preset-pill-title" id="preset-pill-title">5人メンション（授業データ）</span>
-        </span>
-        <svg class="preset-pill-caret" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4.5 6.5 L8 10 L11.5 6.5"/>
-        </svg>
-      </button>
+        </button>
+      </div>
 
       <!-- Animated Preset Popover Menu -->
       <div id="preset-menu" class="preset-menu" role="listbox" aria-hidden="true"></div>
     </div>
 
-    <!-- Top-Right: Mini Slide Thumbnail & Play Trigger -->
+    <!-- Top-Right: Live-Rendered Slide 01 Thumbnail & Play Trigger -->
     <button type="button" id="slide-trigger" class="slide-trigger" aria-label="スライドを再生 (P)" title="ワークショップスライドを再生 (P)">
-      <div class="st-thumb" aria-hidden="true">
-        <svg class="st-mini-net" viewBox="0 0 160 90" width="160" height="90">
-          <line x1="16" y1="76" x2="72" y2="62" stroke="#dedcd3" stroke-width="1.3"/>
-          <line x1="72" y1="62" x2="124" y2="38" stroke="#2b62a0" stroke-width="1.4" stroke-opacity="0.38"/>
-          <line x1="124" y1="38" x2="148" y2="18" stroke="#2f7d4a" stroke-width="1.4" stroke-opacity="0.4"/>
-          <line x1="72" y1="62" x2="112" y2="74" stroke="#dedcd3" stroke-width="1.2"/>
-          <circle cx="16" cy="76" r="3" fill="#2b62a0" opacity="0.45"/>
-          <circle cx="72" cy="62" r="3.8" fill="#b03f2b" opacity="0.48"/>
-          <circle cx="124" cy="38" r="3.8" fill="#2f7d4a" opacity="0.52"/>
-          <circle cx="148" cy="18" r="2.8" fill="#8a4f9e" opacity="0.48"/>
-          <circle cx="112" cy="74" r="2.6" fill="#9e6714" opacity="0.42"/>
-        </svg>
-        <div class="st-mini-copy">
-          <span class="st-title" id="st-thumb-title">点と線で、<br>世界の構造を見る。</span>
-        </div>
+      <div class="st-thumb" id="st-thumb" aria-hidden="true">
+        <div class="st-live-stage" id="st-live-stage"></div>
         <span class="st-play-pill">
           <span class="st-play-tri">▶</span>
           <span id="st-play-label">再生 · 8</span>

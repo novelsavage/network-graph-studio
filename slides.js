@@ -11,6 +11,8 @@
   var LEAVE_DURATION = 160;
 
   var triggerBtn = document.getElementById('slide-trigger');
+  var stThumb = document.getElementById('st-thumb');
+  var stLiveStage = document.getElementById('st-live-stage');
   var overlayEl = document.getElementById('slide-overlay');
   var stageEl = document.getElementById('slide-stage');
   var progressBar = document.getElementById('slide-progress-bar');
@@ -51,6 +53,24 @@
     var vh = global.innerHeight || 1080;
     currentScale = Math.min(vw / 1920, vh / 1080);
     stageEl.style.transform = 'translate(-50%, -50%) scale(' + currentScale.toFixed(5) + ')';
+    fitThumb();
+  }
+
+  function fitThumb() {
+    if (!stThumb || !stLiveStage) return;
+    var rect = stThumb.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    var sc = rect.width / 1920;
+    stLiveStage.style.transform = 'scale(' + sc.toFixed(6) + ')';
+  }
+
+  function renderThumbPreview() {
+    if (!stLiveStage || !FRAMES[0]) return;
+    stLiveStage.innerHTML = FRAMES[0].render();
+    /* Strip FLIP keys & animations inside thumbnail so they never affect main stage */
+    stLiveStage.querySelectorAll('[data-k]').forEach(function (el) { el.removeAttribute('data-k'); });
+    stLiveStage.querySelectorAll('[data-in]').forEach(function (el) { el.removeAttribute('data-in'); });
+    fitThumb();
   }
 
   function jumpToToolWithPreset(presetId) {
@@ -842,10 +862,12 @@
 
     if (global.NetGraphApp && global.NetGraphApp.onLangChange) {
       global.NetGraphApp.onLangChange(function () {
+        renderThumbPreview();
         if (isOpen) goTo(curIndex, { instant: true, force: true });
       });
     }
 
+    renderThumbPreview();
     global.addEventListener('resize', fitStage);
     document.addEventListener('fullscreenchange', fitStage);
 

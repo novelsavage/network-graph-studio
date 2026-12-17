@@ -1,5 +1,5 @@
 /* ==========================================================================
-   presets.js — Curated Bilingual Network Presets for Week 12 Workshop
+   presets.js — Concise Curated Bilingual Network Presets (Week 12 Workshop)
    ========================================================================== */
 
 (function (global) {
@@ -8,12 +8,8 @@
   var PRESETS = {
     mentions: {
       id: 'mentions',
-      badge: { ja: '授業共通例', en: 'Class Sample' },
-      title: { ja: '5人メンション（授業データ）', en: '5-Account Mentions (Class)' },
-      desc: {
-        ja: 'Aki→Ren は2回呼びかけ（重み2）。Mio を一時ミュートすると Sora が孤立します。',
-        en: 'Aki mentions Ren twice (weight 2). Mute Mio to watch Sora become isolated.'
-      },
+      title: { ja: '5人メンション', en: '5-Account Mentions' },
+      meta: { ja: '5人', en: '5 nodes' },
       directed: true,
       sizeBy: 'inDegree',
       legend: {
@@ -36,81 +32,14 @@
       ]
     },
 
-    flavor: {
-      id: 'flavor',
-      badge: { ja: '独自事例', en: 'Culinary' },
-      title: { ja: '食材ペアリング（和食 vs 洋食）', en: 'Flavor Pairing (East Asia vs West)' },
-      desc: {
-        ja: 'Ahn et al. (2011) 着想。サイズを「媒介中心性」にすると橋渡し食材（玉ねぎ・にんにく・卵）が浮かびます。',
-        en: 'Inspired by Ahn et al. (2011). Switch size to Betweenness to highlight bridge ingredients.'
-      },
-      directed: false,
-      sizeBy: 'betweenness',
-      legend: {
-        node: { ja: '点：食材（緑＝和食系 / 青＝洋食系 / 紫＝橋渡し）', en: 'Node: Ingredient (Green=East Asian / Blue=Western / Purple=Bridge)' },
-        edge: { ja: '線：レシピでの組み合わせ（太さ＝頻度）', en: 'Edge: Recipe co-occurrence (width = strength)' }
-      },
-      nodes: [
-        { id: 'soy',    label: '醤油 / Soy',     group: 'East Asia', color: '#2f7d4a', x: 250, y: 240, muted: false },
-        { id: 'miso',   label: '味噌 / Miso',    group: 'East Asia', color: '#2f7d4a', x: 180, y: 360, muted: false },
-        { id: 'dashi',  label: 'だし / Dashi',   group: 'East Asia', color: '#2f7d4a', x: 290, y: 450, muted: false },
-        { id: 'tofu',   label: '豆腐 / Tofu',    group: 'East Asia', color: '#2f7d4a', x: 140, y: 220, muted: false },
-        { id: 'ginger', label: 'しょうが / Ginger', group: 'East Asia', color: '#2f7d4a', x: 350, y: 170, muted: false },
-        { id: 'sesame', label: 'ごま油 / Sesame', group: 'East Asia', color: '#2f7d4a', x: 360, y: 330, muted: false },
-
-        { id: 'onion',  label: '玉ねぎ / Onion',  group: 'Bridge',    color: '#8a4f9e', x: 520, y: 230, muted: false },
-        { id: 'garlic', label: 'にんにく / Garlic', group: 'Bridge',  color: '#8a4f9e', x: 530, y: 360, muted: false },
-        { id: 'egg',    label: '卵 / Egg',       group: 'Bridge',    color: '#8a4f9e', x: 510, y: 470, muted: false },
-
-        { id: 'butter', label: 'バター / Butter', group: 'Western',  color: '#2b62a0', x: 720, y: 210, muted: false },
-        { id: 'cheese', label: 'チーズ / Cheese', group: 'Western',  color: '#2b62a0', x: 840, y: 270, muted: false },
-        { id: 'tomato', label: 'トマト / Tomato', group: 'Western',  color: '#2b62a0', x: 740, y: 370, muted: false },
-        { id: 'olive',  label: 'オリーブ油 / Olive', group: 'Western', color: '#2b62a0', x: 860, y: 410, muted: false },
-        { id: 'basil',  label: 'バジル / Basil',  group: 'Western',  color: '#2b62a0', x: 730, y: 490, muted: false }
-      ],
-      edges: [
-        { id: 'f0',  source: 'soy',    target: 'dashi',  weight: 5, label: '' },
-        { id: 'f1',  source: 'soy',    target: 'miso',   weight: 3, label: '' },
-        { id: 'f2',  source: 'soy',    target: 'tofu',   weight: 4, label: '' },
-        { id: 'f3',  source: 'soy',    target: 'ginger', weight: 4, label: '' },
-        { id: 'f4',  source: 'soy',    target: 'sesame', weight: 4, label: '' },
-        { id: 'f5',  source: 'miso',   target: 'dashi',  weight: 5, label: '' },
-        { id: 'f6',  source: 'miso',   target: 'tofu',   weight: 4, label: '' },
-        { id: 'f7',  source: 'ginger', target: 'sesame', weight: 3, label: '' },
-
-        { id: 'f8',  source: 'soy',    target: 'onion',  weight: 3, label: '' },
-        { id: 'f9',  source: 'ginger', target: 'garlic', weight: 4, label: '' },
-        { id: 'f10', source: 'sesame', target: 'garlic', weight: 4, label: '' },
-        { id: 'f11', source: 'dashi',  target: 'egg',    weight: 4, label: '' },
-
-        { id: 'f12', source: 'onion',  target: 'butter', weight: 4, label: '' },
-        { id: 'f13', source: 'onion',  target: 'tomato', weight: 4, label: '' },
-        { id: 'f14', source: 'garlic', target: 'tomato', weight: 5, label: '' },
-        { id: 'f15', source: 'garlic', target: 'olive',  weight: 5, label: '' },
-        { id: 'f16', source: 'egg',    target: 'butter', weight: 4, label: '' },
-        { id: 'f17', source: 'egg',    target: 'cheese', weight: 3, label: '' },
-
-        { id: 'f18', source: 'butter', target: 'cheese', weight: 5, label: '' },
-        { id: 'f19', source: 'cheese', target: 'tomato', weight: 4, label: '' },
-        { id: 'f20', source: 'tomato', target: 'olive',  weight: 5, label: '' },
-        { id: 'f21', source: 'tomato', target: 'basil',  weight: 5, label: '' },
-        { id: 'f22', source: 'olive',  target: 'basil',  weight: 4, label: '' },
-        { id: 'f23', source: 'cheese', target: 'basil',  weight: 3, label: '' }
-      ]
-    },
-
     audiograph: {
       id: 'audiograph',
-      badge: { ja: '実測データ', en: 'AUDIOGRAPH' },
-      title: { ja: 'AUDIOGRAPH 実測抜粋（Spotify共演）', en: 'AUDIOGRAPH Excerpt (Spotify)' },
-      desc: {
-        ja: '自作アプリ AUDIOGRAPH の実測データ（Wiz Khalifa 周辺10名）。Spotify の featuring 回数を重みにしています。',
-        en: 'Real excerpt from AUDIOGRAPH (10 artists around Wiz Khalifa). Edge weight = featuring track count.'
-      },
+      title: { ja: 'AUDIOGRAPH（Spotify共演）', en: 'AUDIOGRAPH (Spotify)' },
+      meta: { ja: '10名', en: '10 nodes' },
       directed: true,
       sizeBy: 'degree',
       legend: {
-        node: { ja: '点：Spotify アーティスト（色＝主要ジャンル）', en: 'Node: Spotify Artist (color = genre)' },
+        node: { ja: '点：Spotify アーティスト（色＝ジャンル）', en: 'Node: Spotify Artist (color = genre)' },
         edge: { ja: '矢印：featuring 共演（太さ＝曲数）', en: 'Arrow: featuring track (width = count)' }
       },
       nodes: [
@@ -143,52 +72,66 @@
       ]
     },
 
+    /* Actual FC Barcelona 11-player passing network (Buldú et al., 2019 Fig. 1) */
     football: {
       id: 'football',
-      badge: { ja: '戦術解析', en: 'Sports' },
-      title: { ja: 'サッカー・パスネットワーク', en: 'Football Passing Network' },
-      desc: {
-        ja: 'Buldú et al. (2019) 着想。司令塔（#5 守備的MF）をミュートすると前線への供給が止まる様子が見えます。',
-        en: 'Inspired by Buldú et al. (2019). Mute #5 Pivot to see the forward supply collapse.'
-      },
+      title: { ja: 'FCバルセロナ・パス回し', en: 'FC Barcelona Passing' },
+      meta: { ja: '11選手', en: '11 players' },
       directed: true,
-      sizeBy: 'betweenness',
+      sizeBy: 'degree',
       legend: {
-        node: { ja: '点：選手（色＝ポジション）', en: 'Node: Player (color = role)' },
-        edge: { ja: '矢印：パス（太さ＝成功本数）', en: 'Arrow: Completed passes (width = count)' }
+        node: { ja: '点：FCバルセロナ選手（色＝ポジション）', en: 'Node: FC Barcelona player (color = role)' },
+        edge: { ja: '矢印：パス（太さ＝本数）', en: 'Arrow: Passes (width = volume)' }
       },
       nodes: [
-        { id: 'GK',  label: '#1 GK',      group: 'Defense', color: '#9e6714', x: 160, y: 310, muted: false },
-        { id: 'CB',  label: '#4 CB',      group: 'Defense', color: '#2b62a0', x: 310, y: 220, muted: false },
-        { id: 'LB',  label: '#3 LB',      group: 'Defense', color: '#2b62a0', x: 320, y: 420, muted: false },
-        { id: 'CDM', label: '#5 Pivot',   group: 'Midfield', color: '#b03f2b', x: 510, y: 310, muted: false },
-        { id: 'CM',  label: '#8 Playmaker', group: 'Midfield', color: '#2f7d4a', x: 670, y: 210, muted: false },
-        { id: 'LW',  label: '#11 Wing',   group: 'Attack',  color: '#8a4f9e', x: 700, y: 420, muted: false },
-        { id: 'ST',  label: '#9 Striker', group: 'Attack',  color: '#8a4f9e', x: 860, y: 300, muted: false }
+        { id: 'Valdes',   label: 'Valdés',   group: 'GK', color: '#9e6714', x: 110, y: 310, muted: false },
+        { id: 'Puyol',    label: 'Puyol',    group: 'DF', color: '#2b62a0', x: 310, y: 320, muted: false },
+        { id: 'Pique',    label: 'Piqué',    group: 'DF', color: '#2b62a0', x: 375, y: 365, muted: false },
+        { id: 'Abidal',   label: 'Abidal',   group: 'DF', color: '#2b62a0', x: 470, y: 105, muted: false },
+        { id: 'Alves',    label: 'Alves',    group: 'DF', color: '#2b62a0', x: 545, y: 525, muted: false },
+        { id: 'Busquets', label: 'Busquets', group: 'MF', color: '#b03f2b', x: 490, y: 300, muted: false },
+        { id: 'Keita',    label: 'Keita',    group: 'MF', color: '#2f7d4a', x: 525, y: 175, muted: false },
+        { id: 'Xavi',     label: 'Xavi',     group: 'MF', color: '#b03f2b', x: 610, y: 305, muted: false },
+        { id: 'Iniesta',  label: 'Iniesta',  group: 'MF', color: '#2f7d4a', x: 635, y: 195, muted: false },
+        { id: 'Henry',    label: 'Henry',    group: 'FW', color: '#8a4f9e', x: 765, y: 170, muted: false },
+        { id: 'Messi',    label: 'Messi',    group: 'FW', color: '#8a4f9e', x: 755, y: 310, muted: false }
       ],
       edges: [
-        { id: 'p0', source: 'GK',  target: 'CB',  weight: 10, label: '10' },
-        { id: 'p1', source: 'GK',  target: 'LB',  weight: 6,  label: '6' },
-        { id: 'p2', source: 'CB',  target: 'CDM', weight: 16, label: '16' },
-        { id: 'p3', source: 'LB',  target: 'CDM', weight: 12, label: '12' },
-        { id: 'p4', source: 'CB',  target: 'LB',  weight: 8,  label: '8' },
-        { id: 'p5', source: 'CDM', target: 'CM',  weight: 18, label: '18' },
-        { id: 'p6', source: 'CDM', target: 'LW',  weight: 11, label: '11' },
-        { id: 'p7', source: 'CM',  target: 'CDM', weight: 9,  label: '9' },
-        { id: 'p8', source: 'CM',  target: 'ST',  weight: 12, label: '12' },
-        { id: 'p9', source: 'CM',  target: 'LW',  weight: 7,  label: '7' },
-        { id: 'p10', source: 'LW', target: 'ST',  weight: 9,  label: '9' }
+        { id: 'b0',  source: 'Valdes',   target: 'Puyol',    weight: 6,  label: '' },
+        { id: 'b1',  source: 'Valdes',   target: 'Pique',    weight: 6,  label: '' },
+        { id: 'b2',  source: 'Valdes',   target: 'Abidal',   weight: 5,  label: '' },
+        { id: 'b3',  source: 'Puyol',    target: 'Pique',    weight: 8,  label: '' },
+        { id: 'b4',  source: 'Puyol',    target: 'Abidal',   weight: 9,  label: '' },
+        { id: 'b5',  source: 'Puyol',    target: 'Busquets', weight: 9,  label: '' },
+        { id: 'b6',  source: 'Pique',    target: 'Busquets', weight: 12, label: '' },
+        { id: 'b7',  source: 'Pique',    target: 'Xavi',     weight: 10, label: '' },
+        { id: 'b8',  source: 'Pique',    target: 'Alves',    weight: 11, label: '' },
+        { id: 'b9',  source: 'Abidal',   target: 'Keita',    weight: 10, label: '' },
+        { id: 'b10', source: 'Abidal',   target: 'Iniesta',  weight: 11, label: '' },
+        { id: 'b11', source: 'Abidal',   target: 'Henry',    weight: 6,  label: '' },
+        { id: 'b12', source: 'Busquets', target: 'Xavi',     weight: 18, label: '' },
+        { id: 'b13', source: 'Xavi',     target: 'Busquets', weight: 14, label: '' },
+        { id: 'b14', source: 'Busquets', target: 'Keita',    weight: 9,  label: '' },
+        { id: 'b15', source: 'Busquets', target: 'Iniesta',  weight: 10, label: '' },
+        { id: 'b16', source: 'Busquets', target: 'Alves',    weight: 10, label: '' },
+        { id: 'b17', source: 'Keita',    target: 'Iniesta',  weight: 8,  label: '' },
+        { id: 'b18', source: 'Keita',    target: 'Xavi',     weight: 9,  label: '' },
+        { id: 'b19', source: 'Xavi',     target: 'Alves',    weight: 17, label: '' },
+        { id: 'b20', source: 'Alves',    target: 'Xavi',     weight: 15, label: '' },
+        { id: 'b21', source: 'Xavi',     target: 'Iniesta',  weight: 15, label: '' },
+        { id: 'b22', source: 'Xavi',     target: 'Messi',    weight: 16, label: '' },
+        { id: 'b23', source: 'Messi',    target: 'Xavi',     weight: 11, label: '' },
+        { id: 'b24', source: 'Alves',    target: 'Messi',    weight: 14, label: '' },
+        { id: 'b25', source: 'Iniesta',  target: 'Messi',    weight: 11, label: '' },
+        { id: 'b26', source: 'Iniesta',  target: 'Henry',    weight: 8,  label: '' },
+        { id: 'b27', source: 'Messi',    target: 'Henry',    weight: 6,  label: '' }
       ]
     },
 
     foodweb: {
       id: 'foodweb',
-      badge: { ja: '生態系', en: 'Ecology' },
-      title: { ja: '潮間帯の食物網（キーストーン種）', en: 'Intertidal Food Web (Keystone)' },
-      desc: {
-        ja: 'Paine (1966) 着想。頂点捕食者（ヒトデ）が複数種を制御する構造。誰が消えると均衡が崩れる？',
-        en: 'Inspired by Paine (1966). See how one keystone predator connects and balances multiple prey.'
-      },
+      title: { ja: '潮間帯の食物網', en: 'Intertidal Food Web' },
+      meta: { ja: '8種', en: '8 species' },
       directed: true,
       sizeBy: 'outDegree',
       legend: {
@@ -202,11 +145,11 @@
         { id: 'barnacle', label: 'フジツボ / Barnacle', group: 'Herbivore', color: '#2b62a0', x: 520, y: 310, muted: false },
         { id: 'chiton',   label: 'ヒザラガイ / Chiton', group: 'Herbivore', color: '#2b62a0', x: 740, y: 350, muted: false },
         { id: 'limpet',   label: 'カサガイ / Limpet',  group: 'Herbivore', color: '#2b62a0', x: 180, y: 400, muted: false },
-        { id: 'algae',    label: '海藻 / Benthic Algae', group: 'Producer', color: '#2f7d4a', x: 640, y: 490, muted: false },
+        { id: 'algae',    label: '海藻 / Algae',       group: 'Producer',  color: '#2f7d4a', x: 640, y: 490, muted: false },
         { id: 'plankton', label: 'プランクトン / Plankton', group: 'Producer', color: '#2f7d4a', x: 360, y: 490, muted: false }
       ],
       edges: [
-        { id: 'w0', source: 'starfish', target: 'mussel',   weight: 5, label: '主食' },
+        { id: 'w0', source: 'starfish', target: 'mussel',   weight: 5, label: '' },
         { id: 'w1', source: 'starfish', target: 'barnacle', weight: 3, label: '' },
         { id: 'w2', source: 'starfish', target: 'chiton',   weight: 2, label: '' },
         { id: 'w3', source: 'starfish', target: 'limpet',   weight: 2, label: '' },
@@ -221,17 +164,13 @@
 
     blank: {
       id: 'blank',
-      badge: { ja: '空白', en: 'Blank' },
-      title: { ja: 'ゼロから作る', en: 'Start from Scratch' },
-      desc: {
-        ja: 'キャンバスをダブルクリックして点を追加し、「線を引く」モードでつないでみましょう。',
-        en: 'Double-click the canvas to add nodes, then switch to Connect mode to draw edges.'
-      },
+      title: { ja: '無題のグラフ', en: 'Untitled Graph' },
+      meta: { ja: '空のキャンバス', en: 'Empty canvas' },
       directed: true,
       sizeBy: 'degree',
       legend: {
-        node: { ja: '点：人物・要素（クリックして編集）', en: 'Node: Entity (click to edit)' },
-        edge: { ja: '線：つながり（クリックして編集）', en: 'Edge: Relationship (click to edit)' }
+        node: { ja: '点：人物・要素', en: 'Node: Entity' },
+        edge: { ja: '線：つながり', en: 'Edge: Relationship' }
       },
       nodes: [],
       edges: []
@@ -244,7 +183,8 @@
   }
 
   global.GraphPresets = {
-    LIST: ['mentions', 'flavor', 'audiograph', 'football', 'foodweb', 'blank'],
+    SAMPLES: ['mentions', 'audiograph', 'football', 'foodweb'],
+    LIST: ['mentions', 'audiograph', 'football', 'foodweb', 'blank'],
     PRESETS: PRESETS,
     clone: clonePreset
   };

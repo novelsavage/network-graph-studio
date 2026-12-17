@@ -46,8 +46,11 @@
       slOverview: '一覧',
       slFs: '全画面',
       slBack: 'ツールへ',
-      thumbTitle: '点と線で、<br>世界の構造を見る。',
       thumbPlay: '再生 · 8',
+      createBlankTitle: 'ゼロから作る',
+      createBlankSub: '空のキャンバスで新規作成',
+      toastNewCanvas: '新しいキャンバスを作成しました',
+      toastRenamed: 'グラフ名を変更しました',
       mute: '一時ミュート',
       unmute: '復帰',
       delete: '削除',
@@ -122,8 +125,11 @@
       slOverview: 'Grid',
       slFs: 'Full',
       slBack: 'Workbench',
-      thumbTitle: 'Seeing Structure<br>in Dots &amp; Lines.',
       thumbPlay: 'Play · 8',
+      createBlankTitle: 'Start from Scratch',
+      createBlankSub: 'New empty canvas',
+      toastNewCanvas: 'Created a blank canvas',
+      toastRenamed: 'Graph renamed',
       mute: 'Mute',
       unmute: 'Restore',
       delete: 'Delete',
@@ -197,9 +203,12 @@
   /* DOM refs */
   var svgEl = document.getElementById('graph-svg');
   var canvasWrap = document.getElementById('canvas-wrap');
+  var presetPillShell = document.querySelector('.preset-pill-shell');
   var presetPillBtn = document.getElementById('preset-pill-btn');
-  var presetPillBadge = document.getElementById('preset-pill-badge');
   var presetPillTitle = document.getElementById('preset-pill-title');
+  var presetRenameInput = document.getElementById('preset-rename-input');
+  var btnRenameGraph = document.getElementById('btn-rename-graph');
+  var btnNewCanvas = document.getElementById('btn-new-canvas');
   var presetMenu = document.getElementById('preset-menu');
   var btnFit = document.getElementById('btn-fit');
   var btnSettings = document.getElementById('btn-settings');
@@ -939,33 +948,73 @@
      ======================================================================== */
 
   function renderPresetMenu() {
-    var cur = Presets.PRESETS[state.presetId];
-    if (cur) {
-      presetPillBadge.textContent = pickBi(cur.badge);
-      presetPillTitle.textContent = pickBi(cur.title);
-    } else if (state.graph) {
-      presetPillBadge.textContent = state.lang === 'ja' ? 'アップロード' : 'Uploaded';
+    if (state.graph) {
       presetPillTitle.textContent = pickBi(state.graph.title);
     }
 
-    presetMenu.innerHTML = Presets.LIST.map(function (id) {
+    var sampleItems = Presets.SAMPLES.map(function (id) {
       var p = Presets.PRESETS[id];
       var act = id === state.presetId ? ' is-active' : '';
       return '<button type="button" class="pm-item' + act + '" data-pid="' + id + '" role="option">' +
-        '<div class="pm-item-top">' +
-          '<span class="pm-item-title">' + escHtml(pickBi(p.title)) + '</span>' +
-          '<span class="pm-item-badge">' + escHtml(pickBi(p.badge)) + '</span>' +
-        '</div>' +
-        '<div class="pm-item-desc">' + escHtml(pickBi(p.desc)) + '</div>' +
+        '<span class="pm-item-title">' + escHtml(pickBi(p.title)) + '</span>' +
+        '<span class="pm-item-meta">' + escHtml(pickBi(p.meta)) + '</span>' +
       '</button>';
     }).join('');
 
+    var createCard =
+      '<div class="pm-divider"></div>' +
+      '<button type="button" class="pm-create-card" data-pid="blank" role="option">' +
+        '<span class="pm-create-plus" aria-hidden="true">' +
+          '<svg viewBox="0 0 18 18" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
+            '<path d="M9 3.8 V14.2 M3.8 9 H14.2"/>' +
+          '</svg>' +
+        '</span>' +
+        '<span class="pm-create-copy">' +
+          '<span class="pm-create-title">' + escHtml(tr('createBlankTitle')) + '</span>' +
+          '<span class="pm-create-sub">' + escHtml(tr('createBlankSub')) + '</span>' +
+        '</span>' +
+      '</button>';
+
+    presetMenu.innerHTML = sampleItems + createCard;
+
     presetMenu.querySelectorAll('[data-pid]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        loadPreset(btn.getAttribute('data-pid'));
+        var pid = btn.getAttribute('data-pid');
+        loadPreset(pid);
         togglePresetMenu(false);
+        if (pid === 'blank') showToast(tr('toastNewCanvas'));
       });
     });
+  }
+
+  function startRenameGraph() {
+    if (!state.graph) return;
+    togglePresetMenu(false);
+    presetRenameInput.value = pickBi(state.graph.title);
+    presetPillShell.classList.add('is-renaming');
+    presetRenameInput.focus();
+    presetRenameInput.select();
+  }
+
+  function commitRenameGraph(save) {
+    if (!presetPillShell.classList.contains('is-renaming')) return;
+    presetPillShell.classList.remove('is-renaming');
+    if (save && state.graph) {
+      var nextName = presetRenameInput.value.trim();
+      if (nextName) {
+        if (typeof state.graph.title !== 'object' || !state.graph.title) {
+          state.graph.title = { ja: nextName, en: nextName };
+        } else {
+          state.graph.title[state.lang] = nextName;
+          if (state.presetId === 'blank' || !state.presetId) {
+            state.graph.title.ja = nextName;
+            state.graph.title.en = nextName;
+          }
+        }
+        presetPillTitle.textContent = nextName;
+        showToast(tr('toastRenamed'));
+      }
+    }
   }
 
   function togglePresetMenu(force) {
@@ -1673,7 +1722,6 @@
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       el.textContent = tr(el.getAttribute('data-i18n'));
     });
-    document.getElementById('st-thumb-title').innerHTML = tr('thumbTitle');
     document.getElementById('st-play-label').textContent = tr('thumbPlay');
     renderPresetMenu();
     if (state.graph && state.graph.legend) {
@@ -1724,6 +1772,27 @@
     presetPillBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       togglePresetMenu();
+    });
+
+    btnRenameGraph.addEventListener('click', function (e) {
+      e.stopPropagation();
+      startRenameGraph();
+    });
+
+    presetRenameInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); commitRenameGraph(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); commitRenameGraph(false); }
+    });
+
+    presetRenameInput.addEventListener('blur', function () {
+      commitRenameGraph(true);
+    });
+
+    btnNewCanvas.addEventListener('click', function (e) {
+      e.stopPropagation();
+      togglePresetMenu(false);
+      loadPreset('blank');
+      showToast(tr('toastNewCanvas'));
     });
 
     btnSettings.addEventListener('click', function (e) {
