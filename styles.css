@@ -1297,7 +1297,8 @@ button, input, select, textarea {
 }
 
 /* ==========================================================================
-   FULLSCREEN 1920x1080 PRESENTATION OVERLAY (cp-20 × global-engineer-midterm)
+   FULLSCREEN 1920x1080 PRESENTATION OVERLAY (Cardless cp-20 Editorial Style)
+   No visual card clutter — direct typography & real figures on warm paper
    ========================================================================== */
 
 .slide-overlay {
@@ -1350,60 +1351,47 @@ button, input, select, textarea {
   pointer-events: none;
 }
 
-/* Editorial Stage Layout Primitives */
+/* Editorial Stage Primitives — Pure Paper, No Boxes */
 .sf-pad {
   width: 100%;
   height: 100%;
-  padding: 72px 116px 104px; /* Reserved bottom clearance above #slide-hud */
+  padding: 76px 124px 104px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 28px;
+  gap: 36px;
 }
 
 .sf-center {
   width: 100%;
   height: 100%;
-  padding: 72px 120px 104px;
+  padding: 76px 124px 104px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 32px;
+  gap: 34px;
 }
 
 .sf-head {
   display: flex;
-  align-items: flex-end;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 24px;
-}
-
-.sf-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: .06em;
-  color: var(--sub);
-  text-transform: uppercase;
-  margin-bottom: 10px;
+  gap: 28px;
 }
 
 .sf-h1 {
   margin: 0;
-  font-size: 64px;
+  font-size: 68px;
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -.02em;
+  line-height: 1.16;
+  letter-spacing: -.022em;
 }
 
 .sf-lead {
   margin: 0;
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 700;
   color: var(--sub);
   line-height: 1.45;
@@ -1430,15 +1418,15 @@ button, input, select, textarea {
   width: 1920px;
   height: 1080px;
   pointer-events: none;
-  opacity: .55;
+  opacity: .5;
 }
 
 .s01-title {
   margin: 0;
-  font-size: 118px;
+  font-size: 126px;
   font-weight: 800;
   line-height: 1.14;
-  letter-spacing: -.025em;
+  letter-spacing: -.028em;
   position: relative;
   z-index: 1;
 }
@@ -1455,21 +1443,18 @@ button, input, select, textarea {
 .s01-byline {
   display: inline-flex;
   align-items: center;
-  gap: 20px;
-  padding: 14px 28px 14px 16px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1.5px solid var(--rule);
-  box-shadow: var(--shadow-sm);
+  gap: 18px;
   font-size: 28px;
   font-weight: 700;
+  color: var(--sub);
   position: relative;
   z-index: 1;
+  margin-top: 8px;
 }
 
 .s-avatar {
-  width: 58px;
-  height: 58px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   overflow: hidden;
   border: 2px solid var(--rule);
@@ -1483,263 +1468,286 @@ button, input, select, textarea {
   display: block;
 }
 
-/* Slide 02: Bar vs Network */
+/* Slide 02: Bar vs Network — Direct on Paper */
 .s02-grid {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1.25fr);
-  align-items: stretch;
-  gap: 18px;
+  grid-template-columns: minmax(0, .95fr) 110px minmax(0, 1.25fr);
+  align-items: center;
+  gap: 12px;
 }
 
-.s-card {
-  background: var(--surface);
-  border: 1.5px solid var(--rule);
-  border-radius: 28px;
-  padding: 36px 40px;
+.s02-col {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 16px;
   min-width: 0;
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
 }
 
-.is-tinted-b { background: var(--t-blue-bg); border-color: rgba(43, 98, 160, .28); }
-.is-tinted-g { background: var(--t-green-bg); border-color: rgba(47, 125, 74, .28); }
-.is-tinted-p { background: var(--t-purple-bg); border-color: rgba(138, 79, 158, .28); }
-.is-tinted-c { background: var(--t-coral-bg); border-color: rgba(176, 63, 43, .28); }
+.s02-col-label {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0;
+}
+
+.s02-col-note {
+  font-size: 25px;
+  font-weight: 700;
+  color: var(--sub);
+  margin: 0;
+}
 
 .s02-arrow {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 54px;
+  font-size: 64px;
   font-weight: 800;
-  color: var(--sub);
+  color: var(--faint);
 }
 
-.s02-card-title {
-  margin: 0 0 8px;
-  font-size: 34px;
-  font-weight: 800;
-}
-
-.s02-card-sub {
-  margin: 0;
-  font-size: 23px;
-  font-weight: 700;
-  color: var(--sub);
-}
-
-.s02-pills {
+.s02-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 14px;
+  margin-top: 6px;
 }
 
-.s-pill {
-  padding: 10px 20px;
+.s-tag {
+  padding: 9px 20px;
   border-radius: 999px;
   font-size: 23px;
   font-weight: 800;
   white-space: nowrap;
 }
 
-/* Slide 03: 4 Real-World Cases */
-.s03-grid {
+/* Slides 03 / 04 / 05: Full Real-Image Case Study Slides (Cardless) */
+.case-stage {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: minmax(0, 1.48fr) minmax(0, .82fr);
+  gap: 64px;
+  align-items: center;
 }
 
-.case-card {
-  border-radius: 26px;
-  padding: 30px 36px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  overflow: hidden;
-  border: 1.5px solid transparent;
-  transition: transform 240ms var(--ease);
-}
-
-.case-card:hover { transform: translateY(-4px); }
-
-.case-top {
+.case-media {
+  width: 100%;
+  height: 100%;
+  max-height: 700px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  min-width: 0;
 }
 
-.case-tag {
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 700;
-  opacity: .85;
-  white-space: nowrap;
+.case-media img {
+  width: 100%;
+  max-width: 100%;
+  max-height: 680px;
+  height: auto;
+  object-fit: contain;
+  display: block;
 }
 
-.case-title {
+.case-media img.is-blend {
+  mix-blend-mode: multiply;
+}
+
+.case-media img.is-dark-shot {
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+}
+
+.case-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+.case-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 24px;
+  border-left: 5px solid var(--rule);
+}
+
+.case-kv.is-b { border-left-color: var(--blue); }
+.case-kv.is-g { border-left-color: var(--green); }
+.case-kv.is-p { border-left-color: var(--purple); }
+.case-kv.is-c { border-left-color: var(--coral); }
+
+.case-line {
   margin: 0;
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.38;
+  color: var(--ink);
 }
 
-.case-meta {
-  font-size: 22px;
+.case-line span {
+  color: var(--sub);
   font-weight: 700;
-  line-height: 1.45;
-  opacity: .92;
 }
 
-.case-src {
+.case-point {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--sub);
+}
+
+.case-point strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.case-cite {
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 16px;
-  opacity: .72;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--faint);
+  line-height: 1.45;
 }
 
-/* Slide 04: Interactive 5 Building Blocks */
+/* Slide 06: 5 Building Blocks (Cardless Interactive List) */
 .s04-grid {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 32px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, .95fr);
+  gap: 56px;
+  align-items: center;
 }
 
-.s04-stage-card {
-  background: var(--surface);
-  border: 1.5px solid var(--rule);
-  border-radius: 28px;
-  padding: 28px;
+.s04-canvas-col {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 16px;
   min-width: 0;
-  overflow: hidden;
 }
 
 .s04-steps {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  justify-content: center;
+  gap: 6px;
   min-width: 0;
 }
 
 .s04-step {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 22px;
   padding: 20px 24px;
-  border-radius: 20px;
-  border: 2px solid var(--rule);
-  background: var(--surface);
+  border: 0;
+  border-left: 5px solid transparent;
+  border-radius: 0 18px 18px 0;
+  background: transparent;
   text-align: left;
   cursor: pointer;
   transition: background 200ms var(--ease), border-color 200ms var(--ease), transform 180ms var(--ease);
 }
 
-.s04-step:hover { transform: translateX(4px); }
+.s04-step:hover {
+  background: rgba(222, 220, 211, .42);
+  transform: translateX(4px);
+}
 
 .s04-step.is-active {
   background: var(--t-blue-bg);
-  border-color: var(--blue);
+  border-left-color: var(--blue);
   color: var(--t-blue-ink);
 }
 
 .s04-num {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--surface-2);
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  color: var(--faint);
+  width: 42px;
   flex-shrink: 0;
 }
 
 .s04-step.is-active .s04-num {
-  background: var(--blue);
-  color: #fff;
+  color: var(--blue);
 }
 
-.s04-stitle { font-size: 28px; font-weight: 800; line-height: 1.2; }
-.s04-sdesc { font-size: 20px; font-weight: 600; color: var(--sub); margin-top: 3px; }
+.s04-stitle { font-size: 31px; font-weight: 800; line-height: 1.22; }
+.s04-sdesc { font-size: 22px; font-weight: 600; color: var(--sub); margin-top: 4px; }
 .s04-step.is-active .s04-sdesc { color: var(--t-blue-ink); opacity: .86; }
 
-/* Slide 05: Under the Hood (2 Tables <-> Graph) */
-.s05-grid {
+/* Slide 07: Tables -> Graph (Clear Left-to-Right Flow, Cardless) */
+.flow-grid {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, .95fr) 136px minmax(0, 1.2fr);
+  gap: 16px;
+  align-items: center;
 }
 
-.s-tbl-card {
-  background: var(--surface);
-  border: 1.5px solid var(--rule);
-  border-radius: 24px;
-  padding: 24px 26px;
+.flow-tables {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 34px;
   min-width: 0;
-  overflow: hidden;
 }
 
-.s-tbl-title {
-  font-family: var(--font-mono);
-  font-size: 22px;
-  font-weight: 800;
+.flow-tbl-block {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flow-tbl-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.flow-tbl-name {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.flow-tbl-sub {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--sub);
 }
 
 .s-tbl {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: 21px;
 }
 
 .s-tbl th {
   text-align: left;
-  padding: 10px 12px;
-  border-bottom: 2px solid var(--rule);
+  padding: 6px 12px;
+  border-bottom: 2px solid var(--ink);
   color: var(--sub);
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .s-tbl td {
-  padding: 12px 12px;
+  padding: 9px 12px;
   border-bottom: 1px solid var(--rule);
   font-weight: 700;
 }
 
 .s-tbl tbody tr {
   cursor: pointer;
-  transition: background 160ms ease;
+  transition: background 150ms ease, color 150ms ease;
 }
 
 .s-tbl tbody tr:hover,
@@ -1748,77 +1756,65 @@ button, input, select, textarea {
   color: var(--t-blue-ink);
 }
 
-/* Slide 06: AUDIOGRAPH Showcase */
-.s06-grid {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
-  gap: 36px;
-  align-items: center;
-}
-
-.ag-shot-wrap {
-  border-radius: 24px;
-  overflow: hidden;
-  border: 2px solid var(--rule);
-  box-shadow: var(--shadow-lg);
-  background: #0e1011;
-}
-
-.ag-shot-wrap img {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.ag-facts {
+.flow-bridge {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--blue);
+}
+
+.flow-bridge-arrow {
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.flow-bridge-lbl {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--sub);
+  white-space: nowrap;
+}
+
+.flow-graph-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
   min-width: 0;
 }
 
-.ag-fact-row {
-  padding: 18px 22px;
-  border-radius: 18px;
-  background: var(--surface);
-  border: 1.5px solid var(--rule);
-  font-size: 24px;
+.flow-hint {
+  font-size: 21px;
   font-weight: 700;
-  line-height: 1.4;
+  color: var(--sub);
 }
 
-.ag-fact-k {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--green);
-  display: block;
-  margin-bottom: 4px;
-}
-
+/* Action Buttons inside Slides */
 .s-cta-row {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .s-cta {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 28px;
-  border-radius: 16px;
+  padding: 15px 28px;
+  border-radius: 999px;
   border: 2px solid var(--ink);
   background: var(--ink);
   color: #fff;
-  font-size: 24px;
+  font-size: 23px;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 180ms var(--ease-spring), background 160ms ease;
+  white-space: nowrap;
+  transition: transform 180ms var(--ease-spring), background 160ms ease, border-color 160ms ease;
 }
 
 .s-cta:hover { transform: translateY(-2px) scale(1.02); background: var(--blue); border-color: var(--blue); }
@@ -1829,10 +1825,7 @@ button, input, select, textarea {
   color: var(--t-green-ink);
 }
 
-.s-cta.is-tonal:hover {
-  background: #c5e6c8;
-  border-color: var(--green);
-}
+.s-cta.is-tonal:hover { background: #c5e6c8; border-color: var(--green); }
 
 .s-cta.is-blue {
   background: var(--t-blue-bg);
@@ -1840,156 +1833,7 @@ button, input, select, textarea {
   color: var(--t-blue-ink);
 }
 
-.s-cta.is-blue:hover {
-  background: #c9dbf7;
-  border-color: var(--blue);
-}
-
-/* Slide 07: Ecosystem Diagram */
-.s07-wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.eco-flow {
-  stroke-dasharray: 10 10;
-  animation: dash-flow 1.4s linear infinite;
-}
-
-@keyframes dash-flow {
-  to { stroke-dashoffset: -20; }
-}
-
-/* Slide 08: Live Demo Steps */
-.s08-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  flex: 1;
-  align-items: stretch;
-  min-height: 0;
-}
-
-.demo-step-card {
-  background: var(--surface);
-  border: 1.5px solid var(--rule);
-  border-radius: 26px;
-  padding: 36px 34px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 20px;
-  min-width: 0;
-}
-
-.demo-step-num {
-  font-family: var(--font-mono);
-  font-size: 46px;
-  font-weight: 800;
-  color: var(--blue);
-  line-height: 1;
-}
-
-.demo-step-title {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 800;
-  line-height: 1.3;
-}
-
-.demo-step-desc {
-  margin: 0;
-  font-size: 23px;
-  font-weight: 600;
-  color: var(--sub);
-  line-height: 1.5;
-}
-
-/* Slide 09: Hands-On & Auto QR */
-.s09-grid {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr);
-  gap: 40px;
-  align-items: center;
-}
-
-.s09-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.s09-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  padding: 24px 28px;
-  border-radius: 22px;
-  background: var(--surface);
-  border: 1.5px solid var(--rule);
-}
-
-.s09-badge {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--t-green-bg);
-  color: var(--t-green-ink);
-  font-family: var(--font-mono);
-  font-size: 24px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.s09-item h3 { margin: 0 0 4px; font-size: 30px; font-weight: 800; }
-.s09-item p { margin: 0; font-size: 22px; font-weight: 600; color: var(--sub); line-height: 1.45; }
-
-.qr-panel {
-  background: var(--surface);
-  border: 2px solid var(--rule);
-  border-radius: 28px;
-  padding: 36px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  box-shadow: var(--shadow-md);
-}
-
-.qr-box {
-  width: 280px;
-  height: 280px;
-  padding: 16px;
-  border-radius: 20px;
-  background: #fff;
-  border: 1.5px solid var(--rule);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.qr-box canvas, .qr-box img {
-  width: 244px !important;
-  height: 244px !important;
-  display: block;
-}
-
-.qr-url {
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--blue);
-  text-align: center;
-  word-break: break-all;
-}
+.s-cta.is-blue:hover { background: #c9dbf7; border-color: var(--blue); }
 
 /* Slide Progress & Discreet HUD */
 #slide-progress {
@@ -2107,7 +1951,7 @@ button, input, select, textarea {
 
 .slide-ov-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   overflow-y: auto;
   padding-bottom: 4px;
