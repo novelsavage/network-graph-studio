@@ -13,73 +13,36 @@
 </head>
 <body>
   <!-- ======================================================================
-       MAIN WORKBENCH (Default View)
+       MAIN WORKBENCH (Discord Whiteboard-style Minimal Floating UI)
        ====================================================================== -->
   <div id="app" class="app-shell">
-    <!-- Floating Minimal Top Bar -->
-    <header class="topbar" role="banner">
-      <div class="tb-group tb-brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 28 28" width="24" height="24">
-            <line x1="6" y1="20" x2="15" y2="8" stroke="#2b62a0" stroke-width="2.2" stroke-linecap="round"/>
-            <line x1="15" y1="8" x2="22" y2="18" stroke="#2f7d4a" stroke-width="2.2" stroke-linecap="round"/>
-            <line x1="6" y1="20" x2="22" y2="18" stroke="#b3b2a8" stroke-width="1.6" stroke-dasharray="2.5 2.5"/>
-            <circle cx="6" cy="20" r="3.6" fill="#2b62a0"/>
-            <circle cx="15" cy="8" r="4.2" fill="#b03f2b"/>
-            <circle cx="22" cy="18" r="3.6" fill="#2f7d4a"/>
+
+    <!-- Top-Left: Prominent Preset Switcher Only (No Logo Noise) -->
+    <div class="preset-floating" role="region" aria-label="Preset selector">
+      <button type="button" id="preset-pill-btn" class="preset-pill-btn" aria-haspopup="listbox" aria-expanded="false">
+        <span class="preset-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="5.5" cy="15.5" r="2.6" fill="currentColor"/>
+            <circle cx="11.5" cy="6" r="3" fill="currentColor"/>
+            <circle cx="17" cy="14.5" r="2.6" fill="currentColor"/>
+            <line x1="7.3" y1="13.2" x2="10" y2="8.6"/>
+            <line x1="13.2" y1="8.4" x2="15.5" y2="12.2"/>
           </svg>
         </span>
-        <span class="brand-name">NetGraph</span>
-        <span class="tb-sep" aria-hidden="true"></span>
-        <label class="sr-only" for="preset-select">Preset</label>
-        <select id="preset-select" class="tb-select" title="サンプル切替"></select>
-      </div>
+        <span class="preset-pill-text">
+          <span class="preset-pill-badge" id="preset-pill-badge">授業共通例</span>
+          <span class="preset-pill-title" id="preset-pill-title">5人メンション（授業データ）</span>
+        </span>
+        <svg class="preset-pill-caret" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 6.5 L8 10 L11.5 6.5"/>
+        </svg>
+      </button>
 
-      <div class="tb-group tb-tools" role="toolbar" aria-label="Graph tools">
-        <div class="seg" role="group" aria-label="Interaction mode">
-          <button type="button" class="seg-btn is-active" data-mode="select" title="選択・移動 (V)">
-            <span class="ico">↖</span><span data-i18n="modeSelect">選択</span>
-          </button>
-          <button type="button" class="seg-btn" data-mode="connect" title="線を引く (C)">
-            <span class="ico">↗</span><span data-i18n="modeConnect">線を引く</span>
-          </button>
-          <button type="button" class="seg-btn" data-mode="add" title="点を追加 (A)">
-            <span class="ico">＋</span><span data-i18n="modeAdd">点追加</span>
-          </button>
-        </div>
+      <!-- Animated Preset Popover Menu -->
+      <div id="preset-menu" class="preset-menu" role="listbox" aria-hidden="true"></div>
+    </div>
 
-        <button type="button" id="btn-directed" class="tb-btn tb-pill is-on" title="有向 / 無向切替">
-          <span id="directed-label">有向 →</span>
-        </button>
-
-        <div class="seg" role="group" aria-label="Layout">
-          <button type="button" class="seg-btn is-active" data-layout="force" title="力学レイアウト">Force</button>
-          <button type="button" class="seg-btn" data-layout="circle" title="円形配置">Circle</button>
-          <button type="button" class="seg-btn" data-layout="grid" title="格子配置">Grid</button>
-        </div>
-
-        <button type="button" id="btn-fit" class="tb-btn tb-icon-btn" title="全体を表示 (0)" aria-label="全体を表示">
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3"/>
-          </svg>
-        </button>
-      </div>
-
-      <div class="tb-group tb-actions">
-        <button type="button" id="btn-import" class="tb-btn">
-          <span data-i18n="importBtn">読込</span>
-        </button>
-        <button type="button" id="btn-export" class="tb-btn tb-primary">
-          <span data-i18n="exportBtn">書出</span>
-        </button>
-        <button type="button" id="btn-table-toggle" class="tb-btn is-on" aria-expanded="true">
-          <span data-i18n="tableBtn">表</span>
-        </button>
-        <button type="button" id="btn-lang" class="tb-btn tb-mono" title="日本語 / English">JP / EN</button>
-      </div>
-    </header>
-
-    <!-- ★ Top-Right Mini Slide Thumbnail & Play Trigger -->
+    <!-- Top-Right: Mini Slide Thumbnail & Play Trigger -->
     <button type="button" id="slide-trigger" class="slide-trigger" aria-label="スライドを再生 (P)" title="ワークショップスライドを再生 (P)">
       <div class="st-thumb" aria-hidden="true">
         <svg class="st-mini-net" viewBox="0 0 160 90" width="160" height="90">
@@ -94,7 +57,6 @@
           <circle cx="112" cy="74" r="2.6" fill="#9e6714" opacity="0.42"/>
         </svg>
         <div class="st-mini-copy">
-          <span class="st-kicker">WEEK 12 · SA</span>
           <span class="st-title" id="st-thumb-title">点と線で、<br>世界の構造を見る。</span>
         </div>
         <span class="st-play-pill">
@@ -104,65 +66,219 @@
       </div>
     </button>
 
-    <!-- Main Interactive Canvas Area -->
+    <!-- Right Floating Rail: Upload / Download / Data Table Toggle / Language -->
+    <nav class="right-rail" aria-label="Data actions">
+      <button type="button" id="btn-import" class="rail-btn" title="ファイルをアップロード (GEXF / GraphML / CSV / JSON)">
+        <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 14.5 V4.5"/>
+          <path d="M6.8 8.5 L11 4.3 L15.2 8.5"/>
+          <path d="M4 15.5 v1.5 a1.5 1.5 0 0 0 1.5 1.5 h11 a1.5 1.5 0 0 0 1.5 -1.5 v-1.5"/>
+        </svg>
+        <span data-i18n="uploadBtn">アップロード</span>
+      </button>
+
+      <button type="button" id="btn-export" class="rail-btn is-accent" title="互換形式でダウンロード (GEXF / GraphML / CSV / JSON / PNG)">
+        <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 4.5 V14.5"/>
+          <path d="M6.8 10.5 L11 14.7 L15.2 10.5"/>
+          <path d="M4 15.5 v1.5 a1.5 1.5 0 0 0 1.5 1.5 h11 a1.5 1.5 0 0 0 1.5 -1.5 v-1.5"/>
+        </svg>
+        <span data-i18n="downloadBtn">ダウンロード</span>
+      </button>
+
+      <span class="rail-sep" aria-hidden="true"></span>
+
+      <button type="button" id="btn-table-toggle" class="rail-btn" aria-expanded="false" title="点と線のデータ表を開く / 閉じる">
+        <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="16" height="14" rx="2.5"/>
+          <line x1="3" y1="9" x2="19" y2="9"/>
+          <line x1="9" y1="9" x2="9" y2="18"/>
+        </svg>
+        <span data-i18n="tableBtn">データ表</span>
+        <span class="rail-count" id="rail-count">5</span>
+      </button>
+
+      <button type="button" id="btn-lang" class="rail-btn is-compact" title="日本語 / English">
+        <span class="rail-mono">JP / EN</span>
+      </button>
+    </nav>
+
+    <!-- Main Interactive Canvas Area (100% Full Viewport) -->
     <main class="stage-wrap" id="canvas-wrap">
       <svg id="graph-svg" class="graph-svg" role="application" aria-label="Interactive network graph canvas"></svg>
 
       <!-- Drag-and-drop full-canvas overlay -->
       <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
         <div class="drop-card">
-          <div class="drop-ico">↓</div>
-          <div class="drop-title" data-i18n="dropTitle">ファイルをドロップして読み込み</div>
+          <div class="drop-ico">↑</div>
+          <div class="drop-title" data-i18n="dropTitle">ファイルをドロップしてアップロード</div>
           <div class="drop-sub">GEXF · GraphML · CSV (Nodes / Edges) · Graphology / D3 / AUDIOGRAPH JSON</div>
         </div>
       </div>
 
-      <!-- Bottom-left Floating Metrics & Legend -->
-      <div class="hud-bottom-left">
-        <div class="metrics-bar" aria-live="polite">
-          <div class="m-chip"><span class="m-k" data-i18n="mNodes">点</span><strong id="stat-nodes" class="m-v">0</strong></div>
-          <div class="m-chip"><span class="m-k" data-i18n="mEdges">線</span><strong id="stat-edges" class="m-v">0</strong></div>
-          <div class="m-chip"><span class="m-k" data-i18n="mDensity">密度</span><strong id="stat-density" class="m-v">0%</strong></div>
-          <div class="m-chip" id="chip-components"><span class="m-k" data-i18n="mComp">島</span><strong id="stat-comp" class="m-v">0</strong></div>
-          <span class="m-div" aria-hidden="true"></span>
-          <label class="m-size-wrap">
-            <span class="m-k" data-i18n="sizeBy">サイズ</span>
-            <select id="size-select" class="m-select">
+      <!-- Contextual Selection Floating Bar (Appears right above Bottom Dock) -->
+      <div id="selection-dock" class="selection-dock" aria-live="polite"></div>
+
+      <!-- Bottom-Center: Discord Whiteboard-style Floating Tool & View Dock -->
+      <div class="wb-dock-wrap">
+        <!-- Settings Popover (Directed/Undirected, Size Mapping, Legend, Stats) -->
+        <div id="settings-popover" class="settings-popover" aria-hidden="true" role="dialog" aria-label="詳細設定">
+          <div class="sp-head">
+            <span class="sp-title" data-i18n="settingsTitle">詳細設定</span>
+            <span class="sp-stats" id="sp-stats">点 5 · 線 5 · 密度 25% · 島 1</span>
+          </div>
+
+          <div class="sp-row">
+            <span class="sp-label" data-i18n="edgeDirection">線の向き</span>
+            <div class="sp-seg">
+              <button type="button" class="sp-seg-btn is-active" data-dir="directed" data-i18n="directed">有向 →</button>
+              <button type="button" class="sp-seg-btn" data-dir="undirected" data-i18n="undirected">無向 —</button>
+            </div>
+          </div>
+
+          <div class="sp-row">
+            <label class="sp-label" for="size-select" data-i18n="sizeBy">点の大きさ</label>
+            <select id="size-select" class="sp-select">
               <option value="fixed" data-i18n="szFixed">固定</option>
               <option value="degree" data-i18n="szDegree">次数</option>
               <option value="inDegree" data-i18n="szIn">入次数</option>
               <option value="outDegree" data-i18n="szOut">出次数</option>
               <option value="betweenness" data-i18n="szBet">媒介中心性</option>
             </select>
-          </label>
+          </div>
+
+          <div class="sp-divider"></div>
+
+          <div class="sp-legend-block">
+            <span class="sp-label" data-i18n="legendHeading">凡例（PNG/SVG ダウンロードに反映）</span>
+            <div class="sp-leg-row">
+              <span class="sp-leg-dot"></span>
+              <input id="legend-node" class="sp-leg-input" type="text" aria-label="点の意味" spellcheck="false">
+            </div>
+            <div class="sp-leg-row">
+              <span class="sp-leg-glyph" id="legend-line-glyph">→</span>
+              <input id="legend-edge" class="sp-leg-input" type="text" aria-label="線の意味" spellcheck="false">
+            </div>
+          </div>
         </div>
 
-        <div class="legend-card" title="クリックして凡例を編集（画像書出にも反映）">
-          <div class="leg-row">
-            <span class="leg-dot"></span>
-            <input id="legend-node" class="leg-input" type="text" aria-label="点の意味" spellcheck="false">
+        <div class="wb-dock" role="toolbar" aria-label="Whiteboard controls">
+          <!-- Group 1: Creation & Selection Tools -->
+          <div class="wb-group" role="group" aria-label="Edit tools">
+            <button type="button" class="wb-btn is-active" data-mode="select" title="選択・移動 (V)">
+              <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 3.5 L16.8 11.2 L11.5 12.6 L8.6 17.8 Z"/>
+              </svg>
+              <span data-i18n="modeSelect">選択</span>
+            </button>
+
+            <button type="button" class="wb-btn" data-mode="add" title="キャンバスをクリックして点を追加 (A)">
+              <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <circle cx="10" cy="11" r="6"/>
+                <path d="M10 8.2 V13.8 M7.2 11 H12.8"/>
+                <circle cx="17.2" cy="5.2" r="1.5" fill="currentColor" stroke="none"/>
+              </svg>
+              <span data-i18n="modeAdd">点追加</span>
+            </button>
+
+            <button type="button" class="wb-btn" data-mode="connect" title="2つの点をつないで線を引く (C)">
+              <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="5.2" cy="16.2" r="2.7"/>
+                <circle cx="16.8" cy="5.8" r="2.7"/>
+                <path d="M7.6 14 L14.4 8"/>
+                <path d="M11.2 7.5 L14.6 7.8 L14.2 11.2"/>
+              </svg>
+              <span data-i18n="modeConnect">線を引く</span>
+            </button>
           </div>
-          <div class="leg-row">
-            <span class="leg-line" id="legend-line-glyph">→</span>
-            <input id="legend-edge" class="leg-input" type="text" aria-label="線の意味" spellcheck="false">
+
+          <span class="wb-sep" aria-hidden="true"></span>
+
+          <!-- Group 2: Visual View / Layout Switcher with Intuitive Icons -->
+          <div class="wb-group" role="group" aria-label="View layout">
+            <button type="button" class="wb-btn is-active" data-layout="force" title="力学ビュー：つながる点同士が引き合い、塊（クラスター）が浮かぶ">
+              <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                <line x1="11" y1="11" x2="5" y2="6.5"/>
+                <line x1="11" y1="11" x2="17" y2="7"/>
+                <line x1="11" y1="11" x2="6.5" y2="16.5"/>
+                <line x1="11" y1="11" x2="16.5" y2="16"/>
+                <circle cx="11" cy="11" r="2.8" fill="currentColor"/>
+                <circle cx="5" cy="6.5" r="1.8" fill="currentColor"/>
+                <circle cx="17" cy="7" r="1.8" fill="currentColor"/>
+                <circle cx="6.5" cy="16.5" r="1.8" fill="currentColor"/>
+                <circle cx="16.5" cy="16" r="1.8" fill="currentColor"/>
+              </svg>
+              <span data-i18n="viewForce">力学</span>
+            </button>
+
+            <button type="button" class="wb-btn" data-layout="circle" title="円形ビュー：全員を円周上に均等配置し、全体のつながりを俯瞰">
+              <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <circle cx="11" cy="11" r="7.2" stroke-dasharray="2.5 2.5" opacity="0.5"/>
+                <circle cx="11" cy="3.8" r="2" fill="currentColor" stroke="none"/>
+                <circle cx="17.8" cy="8.8" r="2" fill="currentColor" stroke="none"/>
+                <circle cx="15.2" cy="16.8" r="2" fill="currentColor" stroke="none"/>
+                <circle cx="6.8" cy="16.8" r="2" fill="currentColor" stroke="none"/>
+                <circle cx="4.2" cy="8.8" r="2" fill="currentColor" stroke="none"/>
+              </svg>
+              <span data-i18n="viewCircle">円形</span>
+            </button>
+
+            <button type="button" class="wb-btn" data-layout="grid" title="格子ビュー：規則正しいグリッドに整列して比較">
+              <svg viewBox="0 0 22 22" width="20" height="20" fill="currentColor" aria-hidden="true">
+                <circle cx="5.5" cy="5.5" r="2"/>
+                <circle cx="11" cy="5.5" r="2"/>
+                <circle cx="16.5" cy="5.5" r="2"/>
+                <circle cx="5.5" cy="11" r="2"/>
+                <circle cx="11" cy="11" r="2"/>
+                <circle cx="16.5" cy="11" r="2"/>
+                <circle cx="5.5" cy="16.5" r="2"/>
+                <circle cx="11" cy="16.5" r="2"/>
+                <circle cx="16.5" cy="16.5" r="2"/>
+              </svg>
+              <span data-i18n="viewGrid">格子</span>
+            </button>
+          </div>
+
+          <span class="wb-sep" aria-hidden="true"></span>
+
+          <!-- Group 3: Fit & Detailed Settings -->
+          <div class="wb-group" role="group" aria-label="View utilities">
+            <button type="button" id="btn-fit" class="wb-btn wb-icon-only" title="全体を表示 (0)" aria-label="全体を表示">
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                <path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3"/>
+              </svg>
+            </button>
+
+            <button type="button" id="btn-settings" class="wb-btn" aria-expanded="false" aria-controls="settings-popover" title="詳細設定（有向/無向・サイズ・凡例）">
+              <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="3"/>
+                <path d="M19.4 13.5a1.6 1.6 0 0 0 .3 1.8l.1.1a1.9 1.9 0 0 1-2.7 2.7l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V19.4a1.9 1.9 0 0 1-3.8 0v-.2a1.6 1.6 0 0 0-1.1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a1.9 1.9 0 0 1-2.7-2.7l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H2.6a1.9 1.9 0 0 1 0-3.8h.2a1.6 1.6 0 0 0 1.5-1.1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a1.9 1.9 0 0 1 2.7-2.7l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V2.6a1.9 1.9 0 0 1 3.8 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a1.9 1.9 0 0 1 2.7 2.7l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1h.2a1.9 1.9 0 0 1 0 3.8h-.2a1.6 1.6 0 0 0-1.5 1Z"/>
+              </svg>
+              <span data-i18n="settingsBtn">詳細</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- Bottom-center Dynamic Selection Dock / Hint -->
-      <div id="selection-dock" class="selection-dock" aria-live="polite"></div>
+      <!-- Right Slide-over Data Table Sheet (Opened/Closed right from the Right Rail) -->
+      <aside id="data-drawer" class="data-drawer" aria-hidden="true" aria-label="Data table inspector">
+        <div class="dd-head">
+          <div class="dd-head-meta">
+            <strong class="dd-head-title" data-i18n="tableTitle">データ表（グラフと同期）</strong>
+            <span class="dd-head-stats" id="dd-stats">点 5 · 線 5 · 島 1</span>
+          </div>
+          <button type="button" id="dd-close" class="icon-close" title="データ表を閉じる" aria-label="データ表を閉じる">✕</button>
+        </div>
 
-      <!-- Right Slim Live Data Drawer (Nodes / Edges / Quick Paste) -->
-      <aside id="data-drawer" class="data-drawer is-open" aria-label="Data table inspector">
         <div class="dd-tabs" role="tablist">
           <button type="button" class="dd-tab is-active" data-dtab="nodes" role="tab" aria-selected="true">
-            <span data-i18n="tabNodes">Nodes (点)</span> <span class="dd-count" id="cnt-nodes">0</span>
+            <span data-i18n="tabNodes">点 (Nodes)</span> <span class="dd-count" id="cnt-nodes">0</span>
           </button>
           <button type="button" class="dd-tab" data-dtab="edges" role="tab" aria-selected="false">
-            <span data-i18n="tabEdges">Edges (線)</span> <span class="dd-count" id="cnt-edges">0</span>
+            <span data-i18n="tabEdges">線 (Edges)</span> <span class="dd-count" id="cnt-edges">0</span>
           </button>
           <button type="button" class="dd-tab" data-dtab="paste" role="tab" aria-selected="false">
-            <span data-i18n="tabPaste">一覧編集</span>
+            <span data-i18n="tabPaste">テキスト編集</span>
           </button>
         </div>
 
@@ -177,7 +293,7 @@
   </div>
 
   <!-- ======================================================================
-       IMPORT / EXPORT MODAL
+       UPLOAD / DOWNLOAD MODAL
        ====================================================================== -->
   <div id="modal-backdrop" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
     <div class="modal-card" id="modal-card">
@@ -223,7 +339,7 @@
     <div id="slide-ov" class="slide-ov" aria-hidden="true">
       <div class="slide-ov-inner">
         <div class="slide-ov-head">
-          <h3 id="slide-ov-title">全9フレーム一覧</h3>
+          <h3 id="slide-ov-title">全8フレーム一覧</h3>
           <button type="button" id="slide-ov-close" class="icon-close" aria-label="閉じる">✕</button>
         </div>
         <div id="slide-ov-grid" class="slide-ov-grid"></div>
@@ -232,7 +348,6 @@
   </div>
 
   <script src="vendor/d3.min.js"></script>
-  <script src="vendor/qrcode.min.js"></script>
   <script src="io.js"></script>
   <script src="presets.js"></script>
   <script src="app.js"></script>

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   app.js — NetGraph Studio Interactive Workbench
-   D3-force canvas, smooth layout morphing, live Nodes/Edges table sync,
-   node mute experiment, multi-format import/export, PNG/SVG with legend
+   app.js — NetGraph Studio (Discord Whiteboard-style Minimal Workbench)
+   Full-bleed D3-force canvas, bottom whiteboard dock, settings popover,
+   right floating rail (Upload / Download / Data Sheet), live table sync
    ========================================================================== */
 
 (function (global) {
@@ -19,34 +19,35 @@
       modeSelect: '選択',
       modeConnect: '線を引く',
       modeAdd: '点追加',
+      viewForce: '力学',
+      viewCircle: '円形',
+      viewGrid: '格子',
+      settingsBtn: '詳細',
+      settingsTitle: '詳細設定',
+      edgeDirection: '線の向き',
       directed: '有向 →',
       undirected: '無向 —',
-      importBtn: '読込',
-      exportBtn: '書出',
-      tableBtn: '表',
-      dropTitle: 'ファイルをドロップして読み込み',
-      mNodes: '点',
-      mEdges: '線',
-      mDensity: '密度',
-      mComp: '島',
-      sizeBy: 'サイズ',
+      uploadBtn: 'アップロード',
+      downloadBtn: 'ダウンロード',
+      tableBtn: 'データ表',
+      tableTitle: 'データ表（グラフと同期）',
+      dropTitle: 'ファイルをドロップしてアップロード',
+      sizeBy: '点の大きさ',
       szFixed: '固定',
       szDegree: '次数',
       szIn: '入次数',
       szOut: '出次数',
       szBet: '媒介中心性',
-      tabNodes: 'Nodes (点)',
-      tabEdges: 'Edges (線)',
-      tabPaste: '一覧編集',
+      legendHeading: '凡例（PNG/SVG ダウンロードに反映）',
+      tabNodes: '点 (Nodes)',
+      tabEdges: '線 (Edges)',
+      tabPaste: 'テキスト編集',
       addRow: '行を追加',
       slOverview: '一覧',
       slFs: '全画面',
       slBack: 'ツールへ',
       thumbTitle: '点と線で、<br>世界の構造を見る。',
       thumbPlay: '再生 · 8',
-      hintSelect: 'ダブルクリックで点追加 · Shift+ドラッグで線を引く · ファイルをドロップで読込',
-      hintConnect: '始点ノードをクリック、次に終点ノードをクリックして線を引く（同じ組なら重み +1）',
-      hintAdd: 'キャンバスの好きな場所をクリックして点を追加',
       mute: '一時ミュート',
       unmute: '復帰',
       delete: '削除',
@@ -57,67 +58,72 @@
       edgeLabelPlaceholder: '線のラベル',
       pasteHelp: '1行に「A, B」または「A, B, 重み」を入力して反映できます。孤立点は名前だけ1行に書きます。',
       pasteApply: 'グラフに反映する',
-      modalImportTitle: 'ネットワークデータを読み込む',
-      modalExportTitle: '互換フォーマットで書き出す',
+      modalUploadTitle: 'ファイルをアップロード',
+      modalDownloadTitle: '互換形式でダウンロード',
       dropClick: 'クリックしてファイルを選択、または画面へドラッグ＆ドロップ',
       dropMultiNote: 'CSV は nodes.csv と edges.csv を2枚同時に選べます。GEXF / GraphML / Graphology JSON / D3・AUDIOGRAPH JSON を自動判別します。',
       loadClassSamples: '授業のサンプルファイルを読み込む',
       loadMentionsGexf: 'week12-mentions.gexf（5人）',
       loadMentionsCsv: 'week12 CSV 2枚組（5人）',
-      exportNoteMuted: '※ 一時ミュート中のノードと接続線は、実験状態を反映するためエクスポートから除外されます。',
+      exportNoteMuted: '※ 一時ミュート中のノードと接続線は、実験状態を反映するためダウンロードから除外されます。',
       exportGephiHint: '保存した .gexf を Gephi Lite にドラッグ＆ドロップすると、座標・色・重みごと開けます。',
       openGephiLite: 'Gephi Lite を開く ↗',
-      dlGexf: 'GEXF を保存 (.gexf)',
-      dlGraphml: 'GraphML を保存 (.graphml)',
+      dlGexf: 'GEXF (.gexf)',
+      dlGraphml: 'GraphML (.graphml)',
       dlNodesCsv: 'nodes.csv',
       dlEdgesCsv: 'edges.csv',
       dlBothCsv: '2枚まとめて保存',
       dlJson: 'Graphology JSON (.json)',
       dlPng: 'PNG 画像 (2x・凡例付)',
       dlSvg: 'SVG ベクター (凡例付)',
-      toastLoaded: '読み込みました',
-      toastExported: '書き出しました',
+      toastLoaded: 'アップロードしました',
+      toastExported: 'ダウンロードしました',
       toastWeightUp: '既存エッジの重みを増やしました',
-      toastMuted: 'ノードを一時ミュートしました（構造の変化を確認）',
+      toastMuted: '一時ミュートしました',
+      toastSplit: '分断されました（島',
       toastUnmuted: 'ノードを復帰しました',
-      toastPasteDone: '一覧からグラフを更新しました',
+      toastPasteDone: 'テキストからグラフを更新しました',
       degShort: '次数',
       inShort: '入',
       outShort: '出',
-      betShort: '媒介'
+      betShort: '媒介',
+      statFmt: function (m) {
+        return '点 ' + m.nodeCount + ' · 線 ' + m.edgeCount + ' · 密度 ' + Math.round(m.density * 100) + '% · 島 ' + m.components;
+      }
     },
     en: {
       modeSelect: 'Select',
       modeConnect: 'Connect',
       modeAdd: 'Add Node',
+      viewForce: 'Force',
+      viewCircle: 'Circle',
+      viewGrid: 'Grid',
+      settingsBtn: 'Settings',
+      settingsTitle: 'Graph Settings',
+      edgeDirection: 'Edge Type',
       directed: 'Directed →',
       undirected: 'Undirected —',
-      importBtn: 'Import',
-      exportBtn: 'Export',
-      tableBtn: 'Data',
-      dropTitle: 'Drop files to import network',
-      mNodes: 'Nodes',
-      mEdges: 'Edges',
-      mDensity: 'Density',
-      mComp: 'Comp.',
-      sizeBy: 'Size',
+      uploadBtn: 'Upload',
+      downloadBtn: 'Download',
+      tableBtn: 'Data Table',
+      tableTitle: 'Live Data Table',
+      dropTitle: 'Drop files to upload network',
+      sizeBy: 'Node Size',
       szFixed: 'Fixed',
       szDegree: 'Degree',
-      szIn: 'In-deg',
-      szOut: 'Out-deg',
+      szIn: 'In-degree',
+      szOut: 'Out-degree',
       szBet: 'Betweenness',
+      legendHeading: 'Legend (included in PNG/SVG download)',
       tabNodes: 'Nodes',
       tabEdges: 'Edges',
-      tabPaste: 'Pairs',
+      tabPaste: 'Text',
       addRow: 'Add row',
       slOverview: 'Grid',
       slFs: 'Full',
       slBack: 'Workbench',
       thumbTitle: 'Seeing Structure<br>in Dots &amp; Lines.',
       thumbPlay: 'Play · 8',
-      hintSelect: 'Double-click to add node · Shift+drag to connect · Drop GEXF/GraphML/CSV/JSON',
-      hintConnect: 'Click a source node, then a target node to link (repeating increments weight)',
-      hintAdd: 'Click anywhere on the canvas to place a new node',
       mute: 'Mute',
       unmute: 'Restore',
       delete: 'Delete',
@@ -128,34 +134,38 @@
       edgeLabelPlaceholder: 'Edge label',
       pasteHelp: 'One pair per line: "A, B" or "A, B, weight". Single name adds an isolated node.',
       pasteApply: 'Apply to Graph',
-      modalImportTitle: 'Import Network Data',
-      modalExportTitle: 'Export Compatible Formats',
+      modalUploadTitle: 'Upload Network File',
+      modalDownloadTitle: 'Download Compatible Formats',
       dropClick: 'Click to choose files, or drag & drop anywhere on the canvas',
       dropMultiNote: 'Select nodes.csv + edges.csv together, or any GEXF / GraphML / Graphology / D3 / AUDIOGRAPH JSON.',
       loadClassSamples: 'Load class sample files directly',
       loadMentionsGexf: 'week12-mentions.gexf (5 ppl)',
       loadMentionsCsv: 'week12 CSV pair (5 ppl)',
-      exportNoteMuted: 'Note: Currently muted nodes are omitted from export so you can export the filtered topology.',
+      exportNoteMuted: 'Note: Currently muted nodes are omitted from download so you export the active topology.',
       exportGephiHint: 'Drag & drop the saved .gexf into Gephi Lite to keep positions, colors, and weights.',
       openGephiLite: 'Open Gephi Lite ↗',
-      dlGexf: 'Save GEXF (.gexf)',
-      dlGraphml: 'Save GraphML (.graphml)',
+      dlGexf: 'GEXF (.gexf)',
+      dlGraphml: 'GraphML (.graphml)',
       dlNodesCsv: 'nodes.csv',
       dlEdgesCsv: 'edges.csv',
       dlBothCsv: 'Save both CSVs',
       dlJson: 'Graphology JSON (.json)',
       dlPng: 'PNG Image (2x + Legend)',
       dlSvg: 'SVG Vector (+ Legend)',
-      toastLoaded: 'Imported',
-      toastExported: 'Exported',
+      toastLoaded: 'Uploaded',
+      toastExported: 'Downloaded',
       toastWeightUp: 'Incremented edge weight',
-      toastMuted: 'Node muted — observe structural change',
+      toastMuted: 'Muted node',
+      toastSplit: 'Graph split (components',
       toastUnmuted: 'Node restored',
-      toastPasteDone: 'Graph updated from pairs',
+      toastPasteDone: 'Graph updated from text',
       degShort: 'Deg',
       inShort: 'In',
       outShort: 'Out',
-      betShort: 'Betw'
+      betShort: 'Betw',
+      statFmt: function (m) {
+        return 'Nodes ' + m.nodeCount + ' · Edges ' + m.edgeCount + ' · Density ' + Math.round(m.density * 100) + '% · Comp ' + m.components;
+      }
     }
   };
 
@@ -166,11 +176,13 @@
   var state = {
     lang: 'ja',
     presetId: 'mentions',
-    mode: 'select',       /* select | connect | add */
+    mode: 'select',       /* select | add | connect */
     layout: 'force',      /* force | circle | grid */
     sizeBy: 'inDegree',   /* fixed | degree | inDegree | outDegree | betweenness */
     drawerTab: 'nodes',   /* nodes | edges | paste */
-    drawerOpen: true,
+    drawerOpen: false,    /* Clean full-bleed canvas by default! */
+    settingsOpen: false,
+    presetMenuOpen: false,
     graph: null,
     metrics: null,
     selectedNodeId: null,
@@ -185,25 +197,27 @@
   /* DOM refs */
   var svgEl = document.getElementById('graph-svg');
   var canvasWrap = document.getElementById('canvas-wrap');
-  var presetSelect = document.getElementById('preset-select');
-  var btnDirected = document.getElementById('btn-directed');
-  var directedLabel = document.getElementById('directed-label');
+  var presetPillBtn = document.getElementById('preset-pill-btn');
+  var presetPillBadge = document.getElementById('preset-pill-badge');
+  var presetPillTitle = document.getElementById('preset-pill-title');
+  var presetMenu = document.getElementById('preset-menu');
   var btnFit = document.getElementById('btn-fit');
+  var btnSettings = document.getElementById('btn-settings');
+  var settingsPopover = document.getElementById('settings-popover');
+  var spStats = document.getElementById('sp-stats');
   var btnImport = document.getElementById('btn-import');
   var btnExport = document.getElementById('btn-export');
   var btnTableToggle = document.getElementById('btn-table-toggle');
+  var railCount = document.getElementById('rail-count');
   var btnLang = document.getElementById('btn-lang');
   var sizeSelect = document.getElementById('size-select');
   var legendNodeInput = document.getElementById('legend-node');
   var legendEdgeInput = document.getElementById('legend-edge');
   var legendLineGlyph = document.getElementById('legend-line-glyph');
-  var statNodes = document.getElementById('stat-nodes');
-  var statEdges = document.getElementById('stat-edges');
-  var statDensity = document.getElementById('stat-density');
-  var statComp = document.getElementById('stat-comp');
-  var chipComp = document.getElementById('chip-components');
   var selectionDock = document.getElementById('selection-dock');
   var dataDrawer = document.getElementById('data-drawer');
+  var ddClose = document.getElementById('dd-close');
+  var ddStats = document.getElementById('dd-stats');
   var ddBody = document.getElementById('dd-body');
   var cntNodes = document.getElementById('cnt-nodes');
   var cntEdges = document.getElementById('cnt-edges');
@@ -239,19 +253,19 @@
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       toastEl.classList.remove('is-show');
-    }, 2400);
+    }, 2600);
   }
 
   function getCanvasSize() {
     var rect = canvasWrap.getBoundingClientRect();
-    var rightReserve = state.drawerOpen && rect.width > 900 ? 356 : 24;
+    var rightReserve = state.drawerOpen && rect.width > 900 ? 356 : 160;
     return {
       width: Math.max(400, rect.width),
       height: Math.max(320, rect.height),
-      cx: Math.max(200, (rect.width - rightReserve) / 2 + 12),
-      cy: Math.max(180, rect.height / 2 + 10),
-      usableW: Math.max(320, rect.width - rightReserve - 60),
-      usableH: Math.max(240, rect.height - 170)
+      cx: Math.max(200, (rect.width - (state.drawerOpen ? rightReserve : 40)) / 2),
+      cy: Math.max(180, rect.height / 2 - 12),
+      usableW: Math.max(320, rect.width - rightReserve - 80),
+      usableH: Math.max(240, rect.height - 190)
     };
   }
 
@@ -304,6 +318,7 @@
 
     svg.on('click', function (event) {
       if (event.target !== svgEl) return;
+      closePopovers();
       if (state.mode === 'add') {
         var pt = d3.pointer(event, rootG.node());
         addNodeAt(pt[0], pt[1]);
@@ -365,8 +380,8 @@
       });
     }
     var raw = m[state.sizeBy] || 0;
-    if (raw <= 0) return 17;
-    return 18 + Math.sqrt(raw / maxVal) * 20;
+    if (raw <= 0) return 18;
+    return 19 + Math.sqrt(raw / maxVal) * 20;
   }
 
   function metricDisplayValue(n) {
@@ -420,7 +435,6 @@
       var x2 = tx - (tdx / td) * rTgt;
       var y2 = ty - (tdy / td) * rTgt;
 
-      /* Quadratic Bezier midpoint at t=0.5 */
       var mx = 0.25 * x1 + 0.5 * cx + 0.25 * x2;
       var my = 0.25 * y1 + 0.5 * cy + 0.25 * y2;
       return {
@@ -443,7 +457,7 @@
 
   function edgeStrokeWidth(e) {
     var w = Number(e.weight) || 1;
-    return Math.min(9.5, 1.8 + Math.sqrt(Math.max(0.5, w)) * 1.45);
+    return Math.min(9.5, 1.9 + Math.sqrt(Math.max(0.5, w)) * 1.45);
   }
 
   /* ========================================================================
@@ -453,7 +467,12 @@
   function rebuildGraphRender(opts) {
     opts = opts || {};
     var g = state.graph;
+    var prevComp = state.metrics ? state.metrics.components : 1;
     state.metrics = IO.computeMetrics(g);
+
+    if (opts.checkSplit && state.metrics.components > prevComp) {
+      showToast(tr('toastSplit') + ' ' + prevComp + ' → ' + state.metrics.components + ')');
+    }
 
     var sz = getCanvasSize();
     g.nodes.forEach(function (n, idx) {
@@ -465,7 +484,6 @@
       }
     });
 
-    /* Normalize scale if imported coordinates are huge or tiny */
     if (opts.normalizeCoords && g.nodes.length > 1) {
       var xs = g.nodes.map(function (n) { return n.x; });
       var ys = g.nodes.map(function (n) { return n.y; });
@@ -474,8 +492,8 @@
       var spanX = maxX - minX;
       var spanY = maxY - minY;
       if (spanX > 1 || spanY > 1) {
-        var targetW = Math.min(760, sz.usableW * 0.82);
-        var targetH = Math.min(480, sz.usableH * 0.78);
+        var targetW = Math.min(820, sz.usableW * 0.84);
+        var targetH = Math.min(500, sz.usableH * 0.78);
         var sc = Math.min(
           spanX > 1 ? targetW / spanX : 1,
           spanY > 1 ? targetH / spanY : 1
@@ -499,10 +517,7 @@
       return e;
     }).filter(function (e) { return e.source && e.target; });
 
-    /* Render edges */
-    var edgeSel = edgeLayer.selectAll('g.g-edge')
-      .data(simLinks, function (d) { return d.id; });
-
+    var edgeSel = edgeLayer.selectAll('g.g-edge').data(simLinks, function (d) { return d.id; });
     edgeSel.exit().remove();
 
     var edgeEnter = edgeSel.enter()
@@ -510,6 +525,7 @@
       .attr('class', 'g-edge')
       .on('click', function (event, d) {
         event.stopPropagation();
+        closePopovers();
         state.selectedEdgeId = d.id;
         state.selectedNodeId = null;
         state.connectSourceId = null;
@@ -525,8 +541,7 @@
     edgeEnter.append('text').attr('class', 'g-edge-weight');
 
     var edgeMerged = edgeEnter.merge(edgeSel);
-    edgeMerged.select('.g-edge-line')
-      .attr('stroke-width', function (d) { return edgeStrokeWidth(d); });
+    edgeMerged.select('.g-edge-line').attr('stroke-width', function (d) { return edgeStrokeWidth(d); });
 
     edgeMerged.each(function (d) {
       var text = d.label ? (d.weight > 1 && d.label !== String(d.weight) && d.label !== (d.weight + 'x') ? d.label + ' · ' + d.weight : d.label) : (d.weight !== 1 ? String(d.weight) : '');
@@ -534,7 +549,7 @@
       var tEl = gEl.select('.g-edge-weight').text(text);
       var bg = gEl.select('.g-edge-weight-bg');
       if (text) {
-        var w = Math.max(20, text.length * 7.2 + 10);
+        var w = Math.max(22, text.length * 7.2 + 10);
         bg.attr('width', w).attr('height', 18).style('display', null);
         tEl.style('display', null);
       } else {
@@ -543,10 +558,7 @@
       }
     });
 
-    /* Render nodes */
-    var nodeSel = nodeLayer.selectAll('g.g-node')
-      .data(simNodes, function (d) { return d.id; });
-
+    var nodeSel = nodeLayer.selectAll('g.g-node').data(simNodes, function (d) { return d.id; });
     nodeSel.exit().remove();
 
     var nodeEnter = nodeSel.enter()
@@ -581,18 +593,16 @@
       .attr('r', function (d) { return nodeRadius(d); })
       .attr('fill', function (d) { return d.color || '#2b62a0'; });
 
-    nodeMerged.select('.g-node-badge')
-      .text(function (d) { return metricDisplayValue(d); });
+    nodeMerged.select('.g-node-badge').text(function (d) { return metricDisplayValue(d); });
 
     nodeMerged.select('.g-node-label')
-      .attr('dy', function (d) { return nodeRadius(d) + 17; })
+      .attr('dy', function (d) { return nodeRadius(d) + 18; })
       .text(function (d) { return d.label; });
 
     if (state.enteringNodeIds.size) {
       setTimeout(function () { state.enteringNodeIds.clear(); }, 420);
     }
 
-    /* Setup D3-force simulation */
     if (simulation) simulation.stop();
     var charge = simNodes.length > 25 ? -360 : -520;
     var linkDist = simNodes.length > 20 ? 115 : 155;
@@ -632,7 +642,7 @@
       gEl.select('.g-edge-line').attr('d', geo.d);
       gEl.select('.g-edge-hit').attr('d', geo.d);
       var bg = gEl.select('.g-edge-weight-bg');
-      var w = parseFloat(bg.attr('width')) || 20;
+      var w = parseFloat(bg.attr('width')) || 22;
       bg.attr('x', geo.mx - w / 2).attr('y', geo.my - 9);
       gEl.select('.g-edge-weight').attr('x', geo.mx).attr('y', geo.my);
     });
@@ -648,6 +658,7 @@
 
     return d3.drag()
       .on('start', function (event, d) {
+        closePopovers();
         dragStartX = event.x;
         dragStartY = event.y;
         moved = false;
@@ -716,9 +727,7 @@
     for (var i = 0; i < simNodes.length; i++) {
       var n = simNodes[i];
       if (n.id === excludeId) continue;
-      if (Math.hypot((n.x || 0) - x, (n.y || 0) - y) <= nodeRadius(n) + 14) {
-        return n;
-      }
+      if (Math.hypot((n.x || 0) - x, (n.y || 0) - y) <= nodeRadius(n) + 14) return n;
     }
     return null;
   }
@@ -781,16 +790,7 @@
     var id = 'n' + Date.now().toString(36).slice(-4) + num;
     var label = labelOverride || ('Node ' + num);
     var color = IO.PALETTE[g.nodes.length % IO.PALETTE.length].hex;
-    var node = {
-      id: id,
-      label: label,
-      group: '',
-      color: color,
-      x: x,
-      y: y,
-      muted: false
-    };
-    g.nodes.push(node);
+    g.nodes.push({ id: id, label: label, group: '', color: color, x: x, y: y, muted: false });
     state.enteringNodeIds.add(id);
     state.selectedNodeId = id;
     state.selectedEdgeId = null;
@@ -841,7 +841,6 @@
     });
   }
 
-  /* Smooth cubic-bezier layout transition for Circle / Grid / Force */
   function applyLayout(nextLayout) {
     state.layout = nextLayout;
     document.querySelectorAll('[data-layout]').forEach(function (b) {
@@ -920,7 +919,7 @@
     var sz = getCanvasSize();
     var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     simNodes.forEach(function (n) {
-      var r = nodeRadius(n) + 34;
+      var r = nodeRadius(n) + 36;
       if (n.x - r < minX) minX = n.x - r;
       if (n.x + r > maxX) maxX = n.x + r;
       if (n.y - r < minY) minY = n.y - r;
@@ -928,7 +927,7 @@
     });
     var bw = Math.max(120, maxX - minX);
     var bh = Math.max(120, maxY - minY);
-    var scale = Math.min(1.3, Math.min(sz.usableW / bw, sz.usableH / bh) * 0.92);
+    var scale = Math.min(1.28, Math.min(sz.usableW / bw, sz.usableH / bh) * 0.9);
     var tx = sz.cx - ((minX + maxX) / 2) * scale;
     var ty = sz.cy - ((minY + maxY) / 2) * scale;
     svg.transition().duration(420).ease(d3.easeCubicOut)
@@ -936,28 +935,84 @@
   }
 
   /* ========================================================================
-     UI Renderers: Metrics, Selection Dock, Live Data Drawer
+     UI Renderers: Preset Pill, Stats, Contextual Selection Dock, Data Sheet
      ======================================================================== */
+
+  function renderPresetMenu() {
+    var cur = Presets.PRESETS[state.presetId];
+    if (cur) {
+      presetPillBadge.textContent = pickBi(cur.badge);
+      presetPillTitle.textContent = pickBi(cur.title);
+    } else if (state.graph) {
+      presetPillBadge.textContent = state.lang === 'ja' ? 'アップロード' : 'Uploaded';
+      presetPillTitle.textContent = pickBi(state.graph.title);
+    }
+
+    presetMenu.innerHTML = Presets.LIST.map(function (id) {
+      var p = Presets.PRESETS[id];
+      var act = id === state.presetId ? ' is-active' : '';
+      return '<button type="button" class="pm-item' + act + '" data-pid="' + id + '" role="option">' +
+        '<div class="pm-item-top">' +
+          '<span class="pm-item-title">' + escHtml(pickBi(p.title)) + '</span>' +
+          '<span class="pm-item-badge">' + escHtml(pickBi(p.badge)) + '</span>' +
+        '</div>' +
+        '<div class="pm-item-desc">' + escHtml(pickBi(p.desc)) + '</div>' +
+      '</button>';
+    }).join('');
+
+    presetMenu.querySelectorAll('[data-pid]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        loadPreset(btn.getAttribute('data-pid'));
+        togglePresetMenu(false);
+      });
+    });
+  }
+
+  function togglePresetMenu(force) {
+    state.presetMenuOpen = force != null ? Boolean(force) : !state.presetMenuOpen;
+    presetMenu.classList.toggle('is-open', state.presetMenuOpen);
+    presetMenu.setAttribute('aria-hidden', state.presetMenuOpen ? 'false' : 'true');
+    presetPillBtn.setAttribute('aria-expanded', state.presetMenuOpen ? 'true' : 'false');
+    if (state.presetMenuOpen) toggleSettings(false);
+  }
+
+  function toggleSettings(force) {
+    state.settingsOpen = force != null ? Boolean(force) : !state.settingsOpen;
+    settingsPopover.classList.toggle('is-open', state.settingsOpen);
+    settingsPopover.setAttribute('aria-hidden', state.settingsOpen ? 'false' : 'true');
+    btnSettings.classList.toggle('is-open', state.settingsOpen);
+    btnSettings.setAttribute('aria-expanded', state.settingsOpen ? 'true' : 'false');
+    if (state.settingsOpen) togglePresetMenu(false);
+  }
+
+  function toggleDrawer(force) {
+    state.drawerOpen = force != null ? Boolean(force) : !state.drawerOpen;
+    dataDrawer.classList.toggle('is-open', state.drawerOpen);
+    dataDrawer.setAttribute('aria-hidden', state.drawerOpen ? 'false' : 'true');
+    btnTableToggle.classList.toggle('is-on', state.drawerOpen);
+    btnTableToggle.setAttribute('aria-expanded', state.drawerOpen ? 'true' : 'false');
+    if (state.drawerOpen) renderDrawerTable();
+  }
+
+  function closePopovers() {
+    togglePresetMenu(false);
+    toggleSettings(false);
+  }
 
   function updateMetricsUI() {
     if (!state.graph) return;
     var m = state.metrics || { nodeCount: 0, edgeCount: 0, density: 0, components: 0 };
-    statNodes.textContent = String(m.nodeCount) + (m.mutedCount ? ' (-' + m.mutedCount + ')' : '');
-    statEdges.textContent = String(m.edgeCount);
-    statDensity.textContent = Math.round(m.density * 100) + '%';
-    statComp.textContent = String(m.components);
+    var summary = tr('statFmt')(m);
+    spStats.textContent = summary;
+    ddStats.textContent = summary;
+    railCount.textContent = String(state.graph.nodes.length);
     cntNodes.textContent = String(state.graph.nodes.length);
     cntEdges.textContent = String(state.graph.edges.length);
 
-    if (m.components > state.lastComponents && m.mutedCount > 0) {
-      chipComp.classList.add('is-alert');
-    } else if (m.mutedCount === 0) {
-      chipComp.classList.remove('is-alert');
-    }
-    state.lastComponents = m.components;
-
-    btnDirected.classList.toggle('is-on', Boolean(state.graph.directed));
-    directedLabel.textContent = state.graph.directed ? tr('directed') : tr('undirected');
+    document.querySelectorAll('[data-dir]').forEach(function (btn) {
+      var wantDir = btn.getAttribute('data-dir') === 'directed';
+      btn.classList.toggle('is-active', wantDir === Boolean(state.graph.directed));
+    });
     legendLineGlyph.textContent = state.graph.directed ? '→' : '—';
   }
 
@@ -1003,8 +1058,9 @@
         });
         document.getElementById('dock-mute').addEventListener('click', function () {
           node.muted = !node.muted;
-          showToast(node.muted ? tr('toastMuted') : tr('toastUnmuted'));
-          rebuildGraphRender({ preservePositions: true });
+          if (!node.muted) showToast(tr('toastUnmuted'));
+          else showToast(node.label + ' — ' + tr('toastMuted'));
+          rebuildGraphRender({ preservePositions: true, checkSplit: node.muted });
         });
         document.getElementById('dock-del-node').addEventListener('click', function () {
           deleteNode(node.id);
@@ -1022,8 +1078,8 @@
         selectionDock.innerHTML =
           '<div class="dock-inner">' +
             '<span class="dock-stat">' + escHtml(sLabel + arrow + tLabel) + '</span>' +
-            '<span class="m-k">' + tr('weight') + '</span>' +
-            '<div class="stepper"><button type="button" id="dock-w-dec">−</button><span id="dock-w-val">' + (edge.weight || 1) + '</span><button type="button" id="dock-w-inc">＋</button></div>' +
+            '<span class="sp-label">' + tr('weight') + '</span>' +
+            '<div class="stepper"><button type="button" id="dock-w-dec">−</button><span>' + (edge.weight || 1) + '</span><button type="button" id="dock-w-inc">＋</button></div>' +
             '<input id="dock-edge-label" class="dock-input is-sm" value="' + escAttr(edge.label || '') + '" placeholder="' + escAttr(tr('edgeLabelPlaceholder')) + '">' +
             (state.graph.directed ? '<button type="button" id="dock-flip" class="dock-btn">⇄ ' + tr('reverse') + '</button>' : '') +
             '<button type="button" id="dock-del-edge" class="dock-btn is-danger">' + tr('delete') + '</button>' +
@@ -1057,8 +1113,8 @@
       }
     }
 
-    var hintKey = state.mode === 'connect' ? 'hintConnect' : state.mode === 'add' ? 'hintAdd' : 'hintSelect';
-    selectionDock.innerHTML = '<div class="dock-hint">' + escHtml(tr(hintKey)) + '</div>';
+    /* Zero clutter when nothing is selected */
+    selectionDock.innerHTML = '';
   }
 
   function deleteNode(id) {
@@ -1080,8 +1136,12 @@
   }
 
   /* ========================================================================
-     Right Live Data Drawer (Nodes Table / Edges Table / Pairs Paste)
+     Right Slide-Over Data Sheet (Clear Visual Row List)
      ======================================================================== */
+
+  var ICO_EYE_OFF = '<svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 9s2.7-4.5 7-4.5S16 9 16 9s-2.7 4.5-7 4.5S2 9 2 9Z"/><circle cx="9" cy="9" r="2"/></svg>';
+  var ICO_RESTORE = '<svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9a5 5 0 1 1 1.5 3.6M4 13V9.5H7.5"/></svg>';
+  var ICO_DEL = '<svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5 L13 13 M13 5 L5 13"/></svg>';
 
   function renderDrawerTable() {
     if (!state.graph) return;
@@ -1094,30 +1154,26 @@
     btnQuickAdd.style.visibility = state.drawerTab === 'paste' ? 'hidden' : 'visible';
 
     if (state.drawerTab === 'nodes') {
-      var rows = state.graph.nodes.map(function (n) {
+      ddBody.innerHTML = state.graph.nodes.map(function (n) {
         var sel = n.id === state.selectedNodeId ? ' is-selected' : '';
         var mut = n.muted ? ' is-muted' : '';
-        return '<tr class="' + sel + mut + '" data-nid="' + escAttr(n.id) + '">' +
-          '<td style="width:24px;text-align:center;"><button type="button" class="tbl-dot" data-cycle-color="' + escAttr(n.id) + '" style="background:' + escAttr(n.color || '#2b62a0') + '" title="色変更"></button></td>' +
-          '<td><input class="tbl-input" data-edit-label="' + escAttr(n.id) + '" value="' + escAttr(n.label) + '"></td>' +
-          '<td style="width:82px;"><input class="tbl-input" data-edit-group="' + escAttr(n.id) + '" value="' + escAttr(n.group || '') + '" placeholder="—"></td>' +
-          '<td style="width:50px;white-space:nowrap;">' +
-            '<button type="button" class="tbl-mini-btn" data-toggle-mute="' + escAttr(n.id) + '" title="' + escAttr(tr('mute')) + '">' + (n.muted ? '↺' : '◌') + '</button>' +
-            '<button type="button" class="tbl-mini-btn" data-del-node="' + escAttr(n.id) + '" title="' + escAttr(tr('delete')) + '">×</button>' +
-          '</td>' +
-        '</tr>';
+        return '<div class="row-item' + sel + mut + '" data-nid="' + escAttr(n.id) + '">' +
+          '<button type="button" class="row-color-dot" data-cycle-color="' + escAttr(n.id) + '" style="background:' + escAttr(n.color || '#2b62a0') + '" title="色を変更"></button>' +
+          '<div class="row-fields">' +
+            '<input class="row-input" data-edit-label="' + escAttr(n.id) + '" value="' + escAttr(n.label) + '">' +
+            '<input class="row-input row-group" data-edit-group="' + escAttr(n.id) + '" value="' + escAttr(n.group || '') + '" placeholder="' + escAttr(tr('groupPlaceholder')) + '">' +
+          '</div>' +
+          '<div class="row-actions">' +
+            '<button type="button" class="row-act-btn' + (n.muted ? ' is-mute-on' : '') + '" data-toggle-mute="' + escAttr(n.id) + '" title="' + escAttr(n.muted ? tr('unmute') : tr('mute')) + '">' + (n.muted ? ICO_RESTORE : ICO_EYE_OFF) + '</button>' +
+            '<button type="button" class="row-act-btn is-del" data-del-node="' + escAttr(n.id) + '" title="' + escAttr(tr('delete')) + '">' + ICO_DEL + '</button>' +
+          '</div>' +
+        '</div>';
       }).join('');
 
-      ddBody.innerHTML =
-        '<table class="data-table">' +
-          '<thead><tr><th></th><th>Label</th><th>Group</th><th></th></tr></thead>' +
-          '<tbody>' + rows + '</tbody>' +
-        '</table>';
-
-      ddBody.querySelectorAll('tr[data-nid]').forEach(function (trEl) {
-        trEl.addEventListener('click', function (e) {
-          if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
-          state.selectedNodeId = trEl.getAttribute('data-nid');
+      ddBody.querySelectorAll('[data-nid]').forEach(function (rowEl) {
+        rowEl.addEventListener('click', function (e) {
+          if (e.target.tagName === 'INPUT' || e.target.closest('button')) return;
+          state.selectedNodeId = rowEl.getAttribute('data-nid');
           state.selectedEdgeId = null;
           syncVisualStates();
           renderDock();
@@ -1163,8 +1219,9 @@
           var n = state.graph.nodes.find(function (x) { return x.id === id; });
           if (n) {
             n.muted = !n.muted;
-            showToast(n.muted ? tr('toastMuted') : tr('toastUnmuted'));
-            rebuildGraphRender({ preservePositions: true });
+            if (!n.muted) showToast(tr('toastUnmuted'));
+            else showToast(n.label + ' — ' + tr('toastMuted'));
+            rebuildGraphRender({ preservePositions: true, checkSplit: n.muted });
           }
         });
       });
@@ -1180,28 +1237,30 @@
 
     if (state.drawerTab === 'edges') {
       var nodeMap = new Map(state.graph.nodes.map(function (n) { return [n.id, n.label]; }));
-      var erows = state.graph.edges.map(function (e) {
+      var arrow = state.graph.directed ? '→' : '—';
+      ddBody.innerHTML = state.graph.edges.map(function (e) {
         var sid = typeof e.source === 'object' ? e.source.id : e.source;
         var tid = typeof e.target === 'object' ? e.target.id : e.target;
         var sel = e.id === state.selectedEdgeId ? ' is-selected' : '';
-        return '<tr class="' + sel + '" data-eid="' + escAttr(e.id) + '">' +
-          '<td style="max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(nodeMap.get(sid) || sid) + '</td>' +
-          '<td style="max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(nodeMap.get(tid) || tid) + '</td>' +
-          '<td style="width:54px;"><input type="number" min="1" step="1" class="tbl-input tbl-num" data-edit-w="' + escAttr(e.id) + '" value="' + escAttr(e.weight || 1) + '"></td>' +
-          '<td style="width:28px;"><button type="button" class="tbl-mini-btn" data-del-edge="' + escAttr(e.id) + '">×</button></td>' +
-        '</tr>';
+        return '<div class="row-item' + sel + '" data-eid="' + escAttr(e.id) + '">' +
+          '<div class="row-edge-pair">' +
+            escHtml(nodeMap.get(sid) || sid) +
+            '<span class="row-edge-arrow">' + arrow + '</span>' +
+            escHtml(nodeMap.get(tid) || tid) +
+          '</div>' +
+          '<div class="mini-stepper">' +
+            '<button type="button" data-w-dec="' + escAttr(e.id) + '">−</button>' +
+            '<span>' + escHtml(e.weight || 1) + '</span>' +
+            '<button type="button" data-w-inc="' + escAttr(e.id) + '">＋</button>' +
+          '</div>' +
+          '<button type="button" class="row-act-btn is-del" data-del-edge="' + escAttr(e.id) + '" title="' + escAttr(tr('delete')) + '">' + ICO_DEL + '</button>' +
+        '</div>';
       }).join('');
 
-      ddBody.innerHTML =
-        '<table class="data-table">' +
-          '<thead><tr><th>Source</th><th>Target</th><th>Wt</th><th></th></tr></thead>' +
-          '<tbody>' + erows + '</tbody>' +
-        '</table>';
-
-      ddBody.querySelectorAll('tr[data-eid]').forEach(function (trEl) {
-        trEl.addEventListener('click', function (e) {
-          if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
-          state.selectedEdgeId = trEl.getAttribute('data-eid');
+      ddBody.querySelectorAll('[data-eid]').forEach(function (rowEl) {
+        rowEl.addEventListener('click', function (e) {
+          if (e.target.closest('button')) return;
+          state.selectedEdgeId = rowEl.getAttribute('data-eid');
           state.selectedNodeId = null;
           syncVisualStates();
           renderDock();
@@ -1209,12 +1268,23 @@
         });
       });
 
-      ddBody.querySelectorAll('[data-edit-w]').forEach(function (inp) {
-        inp.addEventListener('change', function () {
-          var id = inp.getAttribute('data-edit-w');
-          var e = state.graph.edges.find(function (x) { return x.id === id; });
-          if (e) {
-            e.weight = Math.max(1, parseFloat(inp.value) || 1);
+      ddBody.querySelectorAll('[data-w-dec]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var edge = state.graph.edges.find(function (x) { return x.id === btn.getAttribute('data-w-dec'); });
+          if (edge) {
+            edge.weight = Math.max(1, (Number(edge.weight) || 1) - 1);
+            rebuildGraphRender({ preservePositions: true });
+          }
+        });
+      });
+
+      ddBody.querySelectorAll('[data-w-inc]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var edge = state.graph.edges.find(function (x) { return x.id === btn.getAttribute('data-w-inc'); });
+          if (edge) {
+            edge.weight = (Number(edge.weight) || 1) + 1;
             rebuildGraphRender({ preservePositions: true });
           }
         });
@@ -1229,7 +1299,6 @@
       return;
     }
 
-    /* Quick Paste Tab */
     var pairLines = state.graph.edges.map(function (e) {
       var s = (typeof e.source === 'object' ? e.source.label : e.source);
       var t = (typeof e.target === 'object' ? e.target.label : e.target);
@@ -1265,10 +1334,11 @@
   }
 
   /* ========================================================================
-     Import / Export Modals & SVG/PNG Export (with Legend!)
+     Upload / Download Modals & PNG/SVG Export (with Legend)
      ======================================================================== */
 
   function openModal(title, html) {
+    closePopovers();
     modalTitle.textContent = title;
     modalBody.innerHTML = html;
     modalBackdrop.classList.add('is-open');
@@ -1309,13 +1379,10 @@
     });
     if (!activeNodes.length) { minX = 0; maxX = 800; minY = 0; maxY = 500; }
 
-    var pad = 44;
-    var headerH = 66;
-    var footerH = 74;
+    var pad = 44, headerH = 66, footerH = 74;
     var gw = Math.max(680, (maxX - minX) + pad * 2);
     var gh = Math.max(420, (maxY - minY) + pad * 2);
-    var W = Math.round(gw);
-    var H = Math.round(gh + headerH + footerH);
+    var W = Math.round(gw), H = Math.round(gh + headerH + footerH);
     var ox = (W - (maxX - minX)) / 2 - minX;
     var oy = headerH + (gh - (maxY - minY)) / 2 - minY;
 
@@ -1326,11 +1393,7 @@
     var parts = [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">',
-      '  <defs>',
-      '    <marker id="exp-arrow" viewBox="0 -5 10 10" refX="8.5" refY="0" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">',
-      '      <path d="M0,-4.5 L9.5,0 L0,4.5 Z" fill="#8c8a7e"/>',
-      '    </marker>',
-      '  </defs>',
+      '  <defs><marker id="exp-arrow" viewBox="0 -5 10 10" refX="8.5" refY="0" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,-4.5 L9.5,0 L0,4.5 Z" fill="#8c8a7e"/></marker></defs>',
       '  <rect width="' + W + '" height="' + H + '" fill="#f5f4ef"/>',
       '  <text x="36" y="44" font-family="LINE Seed JP, Hiragino Sans, Noto Sans JP, sans-serif" font-size="24" font-weight="800" fill="#1a1b18">' + escXml(titleText) + '</text>',
       '  <text x="' + (W - 36) + '" y="44" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#62635b">Nodes ' + activeNodes.length + ' · Edges ' + activeEdges.length + '</text>',
@@ -1355,9 +1418,7 @@
       var badge = metricDisplayValue(n);
       parts.push('    <g transform="translate(' + n.x.toFixed(1) + ',' + n.y.toFixed(1) + ')">');
       parts.push('      <circle r="' + r.toFixed(1) + '" fill="' + escXml(n.color || '#2b62a0') + '" stroke="#fbfaf7" stroke-width="3"/>');
-      if (badge) {
-        parts.push('      <text y="4" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#ffffff">' + escXml(badge) + '</text>');
-      }
+      if (badge) parts.push('      <text y="4" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#ffffff">' + escXml(badge) + '</text>');
       parts.push('      <text y="' + (r + 18).toFixed(1) + '" text-anchor="middle" font-family="LINE Seed JP, Hiragino Sans, Noto Sans JP, sans-serif" font-size="13.5" font-weight="700" fill="#1a1b18" stroke="#f5f4ef" stroke-width="4" paint-order="stroke">' + escXml(n.label) + '</text>');
       parts.push('    </g>');
     });
@@ -1408,7 +1469,7 @@
             '<div class="io-compat">Gephi Lite · Gephi Desktop · NetworkX · Cytoscape<br>' + escHtml(tr('exportGephiHint')) + '</div>' +
           '</div>' +
           '<div class="io-btn-row">' +
-            '<button type="button" class="io-btn is-accent" id="exp-gexf">' + escHtml(tr('dlGexf')) + '</button>' +
+            '<button type="button" class="io-btn is-accent" id="exp-gexf">↓ ' + escHtml(tr('dlGexf')) + '</button>' +
             '<a class="io-btn" href="https://lite.gephi.org/" target="_blank" rel="noopener">' + escHtml(tr('openGephiLite')) + '</a>' +
           '</div>' +
         '</div>' +
@@ -1419,7 +1480,7 @@
             '<div class="io-compat">Gephi Desktop · Flourish · Excel · Google Sheets · Cosmograph</div>' +
           '</div>' +
           '<div class="io-btn-row">' +
-            '<button type="button" class="io-btn is-green" id="exp-csv-both">' + escHtml(tr('dlBothCsv')) + '</button>' +
+            '<button type="button" class="io-btn is-green" id="exp-csv-both">↓ ' + escHtml(tr('dlBothCsv')) + '</button>' +
             '<button type="button" class="io-btn" id="exp-csv-n">' + escHtml(tr('dlNodesCsv')) + '</button>' +
             '<button type="button" class="io-btn" id="exp-csv-e">' + escHtml(tr('dlEdgesCsv')) + '</button>' +
           '</div>' +
@@ -1431,7 +1492,7 @@
             '<div class="io-compat">Cytoscape · NetworkX · igraph · yEd · Gephi Lite</div>' +
           '</div>' +
           '<div class="io-btn-row">' +
-            '<button type="button" class="io-btn" id="exp-graphml">' + escHtml(tr('dlGraphml')) + '</button>' +
+            '<button type="button" class="io-btn" id="exp-graphml">↓ ' + escHtml(tr('dlGraphml')) + '</button>' +
           '</div>' +
         '</div>' +
 
@@ -1441,7 +1502,7 @@
             '<div class="io-compat">Gephi Lite (Import) · Sigma.js · JavaScript / Web</div>' +
           '</div>' +
           '<div class="io-btn-row">' +
-            '<button type="button" class="io-btn" id="exp-json">' + escHtml(tr('dlJson')) + '</button>' +
+            '<button type="button" class="io-btn" id="exp-json">↓ ' + escHtml(tr('dlJson')) + '</button>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -1449,15 +1510,15 @@
       '<div class="io-card">' +
         '<div class="io-card-top">' +
           '<div class="io-fmt">Image · PNG / SVG（凡例・タイトル付き）</div>' +
-          '<div class="io-compat">Week 12 宿題提出（図1枚＋点と線の意味明記）やスライド貼り付けにそのまま使えます。</div>' +
+          '<div class="io-compat">Week 12 宿題提出（図1枚＋点と線の意味明記）やスライド貼り付けにそのまま使えます。凡例は下部「詳細」から編集できます。</div>' +
         '</div>' +
         '<div class="io-btn-row">' +
-          '<button type="button" class="io-btn is-green" id="exp-png">' + escHtml(tr('dlPng')) + '</button>' +
-          '<button type="button" class="io-btn" id="exp-svg">' + escHtml(tr('dlSvg')) + '</button>' +
+          '<button type="button" class="io-btn is-green" id="exp-png">↓ ' + escHtml(tr('dlPng')) + '</button>' +
+          '<button type="button" class="io-btn" id="exp-svg">↓ ' + escHtml(tr('dlSvg')) + '</button>' +
         '</div>' +
       '</div>';
 
-    openModal(tr('modalExportTitle'), html);
+    openModal(tr('modalDownloadTitle'), html);
 
     document.getElementById('exp-gexf').addEventListener('click', function () {
       triggerDownload('network.gexf', IO.toGEXF(state.graph), 'application/xml;charset=utf-8');
@@ -1505,7 +1566,7 @@
       '<div class="io-card">' +
         '<div class="io-card-top">' +
           '<div class="io-fmt">' + escHtml(tr('loadClassSamples')) + '</div>' +
-          '<div class="io-compat">yohman/26-2-Dataviz Week 12 Activity 1 同梱ファイルから実ファイル読み込みをテストできます。</div>' +
+          '<div class="io-compat">yohman/26-2-Dataviz Week 12 Activity 1 の配布ファイルから実ファイル読込を試せます。</div>' +
         '</div>' +
         '<div class="io-btn-row">' +
           '<button type="button" class="io-btn is-accent" id="imp-sample-gexf">' + escHtml(tr('loadMentionsGexf')) + '</button>' +
@@ -1513,7 +1574,7 @@
         '</div>' +
       '</div>';
 
-    openModal(tr('modalImportTitle'), html);
+    openModal(tr('modalUploadTitle'), html);
 
     var dz = document.getElementById('modal-dropzone');
     var fi = document.getElementById('modal-file-input');
@@ -1532,10 +1593,7 @@
           applyImportedFiles([{ name: 'week12-mentions.gexf', text: txt }]);
           closeModal();
         })
-        .catch(function () {
-          loadPreset('mentions');
-          closeModal();
-        });
+        .catch(function () { loadPreset('mentions'); closeModal(); });
     });
 
     document.getElementById('imp-sample-csv').addEventListener('click', function () {
@@ -1548,10 +1606,7 @@
           { name: 'week12-edges.csv', text: arr[1] }
         ]);
         closeModal();
-      }).catch(function () {
-        loadPreset('mentions');
-        closeModal();
-      });
+      }).catch(function () { loadPreset('mentions'); closeModal(); });
     });
   }
 
@@ -1560,7 +1615,7 @@
     Promise.all(files.map(function (f) {
       return f.text().then(function (text) { return { name: f.name, text: text }; });
     })).then(applyImportedFiles).catch(function (err) {
-      showToast('Import error: ' + err.message);
+      showToast('Upload error: ' + err.message);
     });
   }
 
@@ -1568,6 +1623,7 @@
     try {
       var res = IO.parseFiles(items, state.graph);
       if (!res || !res.graph) return;
+      state.presetId = null;
       state.graph = res.graph;
       state.selectedNodeId = null;
       state.selectedEdgeId = null;
@@ -1578,6 +1634,7 @@
       });
       legendNodeInput.value = pickBi(state.graph.legend.node);
       legendEdgeInput.value = pickBi(state.graph.legend.edge);
+      renderPresetMenu();
       var hasPos = state.graph.nodes.some(function (n) { return isFinite(n.x) && isFinite(n.y); });
       rebuildGraphRender({ normalizeCoords: hasPos, preservePositions: hasPos, fit: true });
       showToast(tr('toastLoaded') + ' (' + res.format.toUpperCase() + ' · ' + state.graph.nodes.length + ' nodes)');
@@ -1587,20 +1644,11 @@
   }
 
   /* ========================================================================
-     Preset Loading & Language Synchronization
+     Preset Loading & Language Sync
      ======================================================================== */
-
-  function populatePresetSelect() {
-    presetSelect.innerHTML = Presets.LIST.map(function (id) {
-      var p = Presets.PRESETS[id];
-      return '<option value="' + id + '">' + escHtml(pickBi(p.title)) + '</option>';
-    }).join('');
-    presetSelect.value = state.presetId;
-  }
 
   function loadPreset(id) {
     state.presetId = id;
-    presetSelect.value = id;
     var p = Presets.clone(id);
     state.graph = p;
     state.sizeBy = p.sizeBy || 'degree';
@@ -1616,6 +1664,7 @@
     p.nodes.forEach(function (n) { state.enteringNodeIds.add(n.id); });
     legendNodeInput.value = pickBi(p.legend.node);
     legendEdgeInput.value = pickBi(p.legend.edge);
+    renderPresetMenu();
     rebuildGraphRender({ normalizeCoords: true, preservePositions: true, fit: true });
   }
 
@@ -1626,7 +1675,7 @@
     });
     document.getElementById('st-thumb-title').innerHTML = tr('thumbTitle');
     document.getElementById('st-play-label').textContent = tr('thumbPlay');
-    populatePresetSelect();
+    renderPresetMenu();
     if (state.graph && state.graph.legend) {
       legendNodeInput.value = pickBi(state.graph.legend.node);
       legendEdgeInput.value = pickBi(state.graph.legend.edge);
@@ -1672,38 +1721,42 @@
      ======================================================================== */
 
   function bindEvents() {
-    presetSelect.addEventListener('change', function () {
-      loadPreset(presetSelect.value);
+    presetPillBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      togglePresetMenu();
+    });
+
+    btnSettings.addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggleSettings();
+    });
+
+    document.addEventListener('click', function (e) {
+      if (state.presetMenuOpen && !e.target.closest('.preset-floating')) togglePresetMenu(false);
+      if (state.settingsOpen && !e.target.closest('#settings-popover') && !e.target.closest('#btn-settings')) toggleSettings(false);
     });
 
     document.querySelectorAll('[data-mode]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        setMode(btn.getAttribute('data-mode'));
-      });
+      btn.addEventListener('click', function () { setMode(btn.getAttribute('data-mode')); });
     });
 
     document.querySelectorAll('[data-layout]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        applyLayout(btn.getAttribute('data-layout'));
-      });
+      btn.addEventListener('click', function () { applyLayout(btn.getAttribute('data-layout')); });
     });
 
-    btnDirected.addEventListener('click', function () {
-      state.graph.directed = !state.graph.directed;
-      rebuildGraphRender({ preservePositions: true });
+    document.querySelectorAll('[data-dir]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.graph.directed = btn.getAttribute('data-dir') === 'directed';
+        rebuildGraphRender({ preservePositions: true });
+      });
     });
 
     btnFit.addEventListener('click', fitToView);
     btnImport.addEventListener('click', openImportModal);
     btnExport.addEventListener('click', openExportModal);
     btnLang.addEventListener('click', toggleLang);
-
-    btnTableToggle.addEventListener('click', function () {
-      state.drawerOpen = !state.drawerOpen;
-      dataDrawer.classList.toggle('is-open', state.drawerOpen);
-      btnTableToggle.classList.toggle('is-on', state.drawerOpen);
-      btnTableToggle.setAttribute('aria-expanded', state.drawerOpen ? 'true' : 'false');
-    });
+    btnTableToggle.addEventListener('click', function () { toggleDrawer(); });
+    ddClose.addEventListener('click', function () { toggleDrawer(false); });
 
     sizeSelect.addEventListener('change', function () {
       state.sizeBy = sizeSelect.value;
@@ -1739,11 +1792,8 @@
     });
 
     modalClose.addEventListener('click', closeModal);
-    modalBackdrop.addEventListener('click', function (e) {
-      if (e.target === modalBackdrop) closeModal();
-    });
+    modalBackdrop.addEventListener('click', function (e) { if (e.target === modalBackdrop) closeModal(); });
 
-    /* Full-window drag & drop import */
     var dragDepth = 0;
     window.addEventListener('dragenter', function (e) {
       if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
@@ -1753,9 +1803,7 @@
       }
     });
     window.addEventListener('dragover', function (e) {
-      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
-        e.preventDefault();
-      }
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
     });
     window.addEventListener('dragleave', function () {
       dragDepth = Math.max(0, dragDepth - 1);
@@ -1770,12 +1818,15 @@
       }
     });
 
-    /* Workbench keyboard shortcuts (ignored when slide overlay or inputs active) */
     document.addEventListener('keydown', function (e) {
       if (global.WorkshopSlides && global.WorkshopSlides.isOpen()) return;
       if (modalBackdrop.classList.contains('is-open')) {
         if (e.key === 'Escape') closeModal();
         return;
+      }
+      if (e.key === 'Escape') {
+        if (state.presetMenuOpen || state.settingsOpen) { closePopovers(); return; }
+        if (state.drawerOpen) { toggleDrawer(false); return; }
       }
       var tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -1807,11 +1858,13 @@
     bindEvents();
     loadPreset('mentions');
     applyLanguage();
-    /* URL query support: ?preset=flavor&lang=en */
     var params = new URLSearchParams(global.location.search || '');
     var qPreset = params.get('preset');
     if (qPreset && Presets.PRESETS[qPreset]) loadPreset(qPreset);
     if (params.get('lang') === 'en') toggleLang();
+    if (params.get('drawer') === '1') toggleDrawer(true);
+    if (params.get('settings') === '1') toggleSettings(true);
+    if (params.get('presets') === '1') togglePresetMenu(true);
   }
 
   global.NetGraphApp = {
@@ -1820,7 +1873,8 @@
     toggleLang: toggleLang,
     onLangChange: function (fn) { state.langListeners.push(fn); },
     openExport: openExportModal,
-    openImport: openImportModal
+    openImport: openImportModal,
+    toggleDrawer: toggleDrawer
   };
 
   if (document.readyState === 'loading') {
