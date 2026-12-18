@@ -17,18 +17,17 @@
   | **GraphML** (`.graphml`) | ✅ | ✅ | Cytoscape / NetworkX / igraph / yEd / Gephi Lite |
   | **Graphology / D3 / AUDIOGRAPH JSON** | ✅ | ✅ | Gephi Lite (Import) / Sigma.js / D3.js / AUDIOGRAPH |
   | **PNG (2x) / SVG（凡例・タイトル付）** | — | ✅ | Week 12 宿題提出（点と線の意味を自動明記）・発表資料 |
-- **内蔵プレゼンテーション（右上ミニサムネから再生）**：画面右上の小さなサムネイル＆再生ボタン（または `P` キー）から、全 8 フレームの 1920×1080 ワークショップスライド（JP / EN 切替対応）をシームレスに再生できます。
+- **内蔵プレゼンテーション（右上ミニサムネから再生）**：画面右上の小さなサムネイル＆再生ボタン（または `P` キー）から、全 7 枚の 1920×1080 ワークショップスライド（JP / EN 切替対応）をシームレスに再生できます。
 
 ## 同梱プリセット＆一次出典
 
-1. **5人メンション（授業共通例）**：`yohman/26-2-Dataviz` Week 12 Activity 1（`week12-mentions.gexf` / `week12-nodes.csv` / `week12-edges.csv`）と完全同一構成
-2. **食材ペアリング（和食 vs 洋食）**：Yong-Yeol Ahn, Sebastian E. Ahnert, James P. Bagrow & Albert-László Barabási (2011), *"Flavor network and the principles of food pairing"*, *Scientific Reports* 1:196
-3. **AUDIOGRAPH 実測抜粋**：自作アプリ [AUDIOGRAPH](https://audiograph-data-visualization.vercel.app/) の Spotify featuring 実測データ（Wiz Khalifa 周辺 10 アーティスト）
-4. **サッカー・パスネットワーク**：Javier M. Buldú et al. (2019), *"Defining a historic football team: Using Network Science to analyze Guardiola’s F.C. Barcelona"*, *Scientific Reports* 9:13602
-5. **潮間帯の食物網（キーストーン種）**：Robert T. Paine (1966), *"Food Web Complexity and Species Diversity"*, *The American Naturalist* 100(910):65–75
+1. **5人メンション（授業共通例）**：`yohman/26-2-Dataviz` Week 12 Activity 1（`week12-mentions.gexf` / `week12-nodes.csv` / `week12-edges.csv`）と同じ点・線・重み。色・グループ・配置はこのツールで見やすくするために付けたもので、配布ファイル（`samples/`）を読み込んだときとは見た目が異なります
+2. **AUDIOGRAPH 実測抜粋**：自作アプリ [AUDIOGRAPH](https://audiograph-data-visualization.vercel.app/) の Spotify featuring 実測データ（Wiz Khalifa 周辺 10 アーティスト）
+3. **サッカー・パスネットワーク**：Javier M. Buldú et al. (2019), *"Defining a historic football team: Using Network Science to analyze Guardiola’s F.C. Barcelona"*, *Scientific Reports* 9:13602
+4. **潮間帯の食物網（キーストーン種）**：Robert T. Paine (1966), *"Food Web Complexity and Species Diversity"*, *The American Naturalist* 100(910):65–75
 
 ---
 
 ## English Overview
 
-**NetGraph Studio** is a zero-install, browser-based network graph workbench and embedded 9-frame workshop deck built for Week 12 (*Moriumi's Corner*) of **2026–2 Data Visualization**. Click the mini slide preview in the top-right corner (or press `P`) to launch the bilingual (`JP / EN`) presentation, or drop any `.gexf`, `.graphml`, `.csv`, or `.json` file directly onto the canvas.
+**NetGraph Studio** is a zero-install, browser-based network graph workbench and embedded 7-slide workshop deck built for Week 12 (*Moriumi's Corner*) of **2026–2 Data Visualization**. Click the mini slide preview in the top-right corner (or press `P`) to launch the bilingual (`JP / EN`) presentation, or drop any `.gexf`, `.graphml`, `.csv`, or `.json` file directly onto the canvas.
