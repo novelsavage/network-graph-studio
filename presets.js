@@ -84,17 +84,17 @@
         edge: { ja: '矢印：パス（太さ＝本数）', en: 'Arrow: Passes (width = volume)' }
       },
       nodes: [
-        { id: 'Valdes',   label: 'Valdés',   group: 'GK', color: '#9e6714', x: 110, y: 310, muted: false },
-        { id: 'Puyol',    label: 'Puyol',    group: 'DF', color: '#2b62a0', x: 310, y: 320, muted: false },
-        { id: 'Pique',    label: 'Piqué',    group: 'DF', color: '#2b62a0', x: 375, y: 365, muted: false },
-        { id: 'Abidal',   label: 'Abidal',   group: 'DF', color: '#2b62a0', x: 470, y: 105, muted: false },
-        { id: 'Alves',    label: 'Alves',    group: 'DF', color: '#2b62a0', x: 545, y: 525, muted: false },
-        { id: 'Busquets', label: 'Busquets', group: 'MF', color: '#b03f2b', x: 490, y: 300, muted: false },
-        { id: 'Keita',    label: 'Keita',    group: 'MF', color: '#2f7d4a', x: 525, y: 175, muted: false },
-        { id: 'Xavi',     label: 'Xavi',     group: 'MF', color: '#b03f2b', x: 610, y: 305, muted: false },
-        { id: 'Iniesta',  label: 'Iniesta',  group: 'MF', color: '#2f7d4a', x: 635, y: 195, muted: false },
-        { id: 'Henry',    label: 'Henry',    group: 'FW', color: '#8a4f9e', x: 765, y: 170, muted: false },
-        { id: 'Messi',    label: 'Messi',    group: 'FW', color: '#8a4f9e', x: 755, y: 310, muted: false }
+        { id: 'Valdes',   label: 'Valdés',   group: 'GK', color: '#9e6714', x: 80,  y: 340, muted: false },
+        { id: 'Puyol',    label: 'Puyol',    group: 'DF', color: '#2b62a0', x: 260, y: 245, muted: false },
+        { id: 'Pique',    label: 'Piqué',    group: 'DF', color: '#2b62a0', x: 285, y: 455, muted: false },
+        { id: 'Abidal',   label: 'Abidal',   group: 'DF', color: '#2b62a0', x: 470, y: 80,  muted: false },
+        { id: 'Alves',    label: 'Alves',    group: 'DF', color: '#2b62a0', x: 580, y: 600, muted: false },
+        { id: 'Busquets', label: 'Busquets', group: 'MF', color: '#b03f2b', x: 475, y: 345, muted: false },
+        { id: 'Keita',    label: 'Keita',    group: 'MF', color: '#2f7d4a', x: 545, y: 200, muted: false },
+        { id: 'Xavi',     label: 'Xavi',     group: 'MF', color: '#b03f2b', x: 675, y: 365, muted: false },
+        { id: 'Iniesta',  label: 'Iniesta',  group: 'MF', color: '#2f7d4a', x: 725, y: 185, muted: false },
+        { id: 'Henry',    label: 'Henry',    group: 'FW', color: '#8a4f9e', x: 920, y: 125, muted: false },
+        { id: 'Messi',    label: 'Messi',    group: 'FW', color: '#8a4f9e', x: 910, y: 365, muted: false }
       ],
       edges: [
         { id: 'b0',  source: 'Valdes',   target: 'Puyol',    weight: 6,  label: '' },
@@ -133,32 +133,32 @@
       title: { ja: '潮間帯の食物網', en: 'Intertidal Food Web' },
       meta: { ja: '8種', en: '8 species' },
       directed: true,
-      sizeBy: 'outDegree',
+      sizeBy: 'inDegree',
       legend: {
         node: { ja: '点：生物種（色＝栄養段階）', en: 'Node: Species (color = trophic level)' },
-        edge: { ja: '矢印：捕食関係（食べる → 食べられる）', en: 'Arrow: Predation (predator → prey)' }
+        edge: { ja: '矢印：エネルギーの流れ（食われる → 食う）', en: 'Arrow: Energy flow (prey → predator)' }
       },
       nodes: [
-        { id: 'starfish', label: 'ヒトデ / Pisaster',  group: 'Keystone',  color: '#b03f2b', x: 500, y: 120, muted: false },
-        { id: 'whelk',    label: 'イボニシ / Whelk',   group: 'Predator',  color: '#9e6714', x: 740, y: 220, muted: false },
-        { id: 'mussel',   label: 'ムール貝 / Mussel',  group: 'Herbivore', color: '#2b62a0', x: 300, y: 290, muted: false },
-        { id: 'barnacle', label: 'フジツボ / Barnacle', group: 'Herbivore', color: '#2b62a0', x: 520, y: 310, muted: false },
-        { id: 'chiton',   label: 'ヒザラガイ / Chiton', group: 'Herbivore', color: '#2b62a0', x: 740, y: 350, muted: false },
-        { id: 'limpet',   label: 'カサガイ / Limpet',  group: 'Herbivore', color: '#2b62a0', x: 180, y: 400, muted: false },
-        { id: 'algae',    label: '海藻 / Algae',       group: 'Producer',  color: '#2f7d4a', x: 640, y: 490, muted: false },
-        { id: 'plankton', label: 'プランクトン / Plankton', group: 'Producer', color: '#2f7d4a', x: 360, y: 490, muted: false }
+        { id: 'starfish', label: 'ヒトデ / Pisaster',       group: 'Keystone',  color: '#b03f2b', x: 420, y: 80,  muted: false },
+        { id: 'whelk',    label: 'イボニシ / Whelk',        group: 'Predator',  color: '#9e6714', x: 760, y: 120, muted: false },
+        { id: 'mussel',   label: 'ムール貝 / Mussel',       group: 'Herbivore', color: '#2b62a0', x: 180, y: 290, muted: false },
+        { id: 'barnacle', label: 'フジツボ / Barnacle',     group: 'Herbivore', color: '#2b62a0', x: 440, y: 310, muted: false },
+        { id: 'limpet',   label: 'カサガイ / Limpet',       group: 'Herbivore', color: '#2b62a0', x: 690, y: 310, muted: false },
+        { id: 'chiton',   label: 'ヒザラガイ / Chiton',     group: 'Herbivore', color: '#2b62a0', x: 920, y: 290, muted: false },
+        { id: 'plankton', label: 'プランクトン / Plankton', group: 'Producer',  color: '#2f7d4a', x: 310, y: 520, muted: false },
+        { id: 'algae',    label: '海藻 / Algae',            group: 'Producer',  color: '#2f7d4a', x: 780, y: 520, muted: false }
       ],
       edges: [
-        { id: 'w0', source: 'starfish', target: 'mussel',   weight: 5, label: '' },
-        { id: 'w1', source: 'starfish', target: 'barnacle', weight: 3, label: '' },
-        { id: 'w2', source: 'starfish', target: 'chiton',   weight: 2, label: '' },
-        { id: 'w3', source: 'starfish', target: 'limpet',   weight: 2, label: '' },
-        { id: 'w4', source: 'whelk',    target: 'barnacle', weight: 3, label: '' },
-        { id: 'w5', source: 'whelk',    target: 'mussel',   weight: 2, label: '' },
-        { id: 'w6', source: 'mussel',   target: 'plankton', weight: 4, label: '' },
-        { id: 'w7', source: 'barnacle', target: 'plankton', weight: 3, label: '' },
-        { id: 'w8', source: 'chiton',   target: 'algae',    weight: 3, label: '' },
-        { id: 'w9', source: 'limpet',   target: 'algae',    weight: 3, label: '' }
+        { id: 'w0', source: 'mussel',   target: 'starfish', weight: 5, label: '' },
+        { id: 'w1', source: 'barnacle', target: 'starfish', weight: 3, label: '' },
+        { id: 'w2', source: 'chiton',   target: 'starfish', weight: 2, label: '' },
+        { id: 'w3', source: 'limpet',   target: 'starfish', weight: 2, label: '' },
+        { id: 'w4', source: 'barnacle', target: 'whelk',    weight: 3, label: '' },
+        { id: 'w5', source: 'mussel',   target: 'whelk',    weight: 2, label: '' },
+        { id: 'w6', source: 'plankton', target: 'mussel',   weight: 4, label: '' },
+        { id: 'w7', source: 'plankton', target: 'barnacle', weight: 3, label: '' },
+        { id: 'w8', source: 'algae',    target: 'chiton',   weight: 3, label: '' },
+        { id: 'w9', source: 'algae',    target: 'limpet',   weight: 3, label: '' }
       ]
     },
 

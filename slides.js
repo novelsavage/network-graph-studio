@@ -31,6 +31,7 @@
   var ovClose = document.getElementById('slide-ov-close');
 
   var isOpen = false;
+  var isClosing = false;
   var curIndex = 0;
   var currentScale = 1;
   var s06Step = 5;
@@ -58,9 +59,9 @@
 
   function fitThumb() {
     if (!stThumb || !stLiveStage) return;
-    var rect = stThumb.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    var sc = rect.width / 1920;
+    var w = stThumb.clientWidth || stThumb.offsetWidth;
+    if (w <= 0) return;
+    var sc = w / 1920;
     stLiveStage.style.transform = 'scale(' + sc.toFixed(6) + ')';
   }
 
@@ -73,14 +74,30 @@
     fitThumb();
   }
 
-  function jumpToToolWithPreset(presetId) {
-    close({
-      after: function () {
-        if (global.NetGraphApp && presetId) {
-          global.NetGraphApp.loadPreset(presetId);
-        }
-      }
-    });
+  function buildSlideArrow(x1, y1, tipX, tipY, sw, col, opacity, directed) {
+    var dx = tipX - x1, dy = tipY - y1, d = Math.hypot(dx, dy) || 1;
+    var ux = dx / d, uy = dy / d;
+    var opAttr = opacity != null ? ' opacity="' + opacity + '"' : '';
+    if (!directed) {
+      return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + tipX.toFixed(1) + '" y2="' + tipY.toFixed(1) + '" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="butt"' + opAttr + '/>';
+    }
+    var hl = Math.max(18, sw * 2.3 + 9);
+    var hw = Math.max(9, sw * 1.05 + 4.5);
+    var endX = tipX - ux * (hl * 0.72);
+    var endY = tipY - uy * (hl * 0.72);
+    var nx = -uy, ny = ux;
+    var bx = tipX - ux * hl, by = tipY - uy * hl;
+    var lx = bx + nx * hw, ly = by + ny * hw;
+    var rx = bx - nx * hw, ry = by - ny * hw;
+    var ntx = tipX - ux * (hl * 0.78), nty = tipY - uy * (hl * 0.78);
+    var headD = 'M' + tipX.toFixed(1) + ',' + tipY.toFixed(1) +
+      ' L' + lx.toFixed(1) + ',' + ly.toFixed(1) +
+      ' L' + ntx.toFixed(1) + ',' + nty.toFixed(1) +
+      ' L' + rx.toFixed(1) + ',' + ry.toFixed(1) + ' Z';
+    return (
+      '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + endX.toFixed(1) + '" y2="' + endY.toFixed(1) + '" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="butt"' + opAttr + '/>' +
+      '<path d="' + headD + '" fill="' + col + '"' + opAttr + '/>'
+    );
   }
 
   /* ========================================================================
@@ -376,9 +393,7 @@
             { a: 3, b: 4, w: 1 }
           ];
 
-          var svgHtml =
-            '<defs><marker id="s06-arr" viewBox="0 -5 10 10" refX="8.5" refY="0" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse">' +
-              '<path d="M0,-4.5 L9.5,0 L0,4.5 Z" fill="#62635b"/></marker></defs>';
+          var svgHtml = '';
 
           if (showEdge) {
             edges.forEach(function (e) {
@@ -386,13 +401,13 @@
               var dx = nb.x - na.x, dy = nb.y - na.y, d = Math.hypot(dx, dy) || 1;
               var x1 = na.x + (dx / d) * (na.r + 6);
               var y1 = na.y + (dy / d) * (na.r + 6);
-              var x2 = nb.x - (dx / d) * (nb.r + (showDir ? 14 : 6));
-              var y2 = nb.y - (dy / d) * (nb.r + (showDir ? 14 : 6));
-              var sw = showWeight ? (e.w === 2 ? 10 : 4.5) : 4.5;
+              var tipX = nb.x - (dx / d) * (nb.r + (showDir ? 8 : 6));
+              var tipY = nb.y - (dy / d) * (nb.r + (showDir ? 8 : 6));
+              var sw = showWeight ? (e.w === 2 ? 9.5 : 4.5) : 4.5;
               var col = showWeight && e.w === 2 ? '#2b62a0' : '#8c8a7e';
-              svgHtml += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round"' + (showDir ? ' marker-end="url(#s06-arr)"' : '') + '/>';
+              svgHtml += buildSlideArrow(x1, y1, tipX, tipY, sw, col, 1, showDir);
               if (showWeight && e.w > 1) {
-                var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+                var mx = (x1 + tipX) / 2, my = (y1 + tipY) / 2;
                 svgHtml += '<rect x="' + (mx - 24) + '" y="' + (my - 17) + '" width="48" height="34" rx="12" fill="#dce6f9" stroke="#2b62a0" stroke-width="2"/>';
                 svgHtml += '<text x="' + mx + '" y="' + (my + 8) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" font-weight="800" fill="#0d2d5c">2x</text>';
               }
@@ -468,7 +483,7 @@
               '<h1 class="sf-h1" data-k="hero-title" data-in="rise" data-delay="50">' +
                 t('裏側のデータは、<span class="hl hl-b">2つの表</span>だけ。', 'Under the hood: just <span class="hl hl-b">two tables</span>.') +
               '</h1>' +
-              '<p class="sf-lead">' + t('行に合わせると、右の図と対応する', 'Hover any row to trace it on the graph') + '</p>' +
+              '<p class="sf-lead">' + t('行に合わせる／クリックで、右の図と対応する', 'Hover or click any row to trace it on the graph') + '</p>' +
             '</div>' +
             '<div class="flow-grid">' +
               /* LEFT: Both tables stacked clearly */
@@ -528,35 +543,77 @@
           { a: 3, b: 4, w: 1 }
         ];
         var statusEl = frameEl.querySelector('#s07-status');
+        var svgEl = frameEl.querySelector('#s07-svg');
+        var pinnedNode = null;
+        var pinnedEdge = null;
+
+        function syncRowHighlights(hiNode, hiEdge) {
+          frameEl.querySelectorAll('[data-hi-node]').forEach(function (trEl) {
+            var id = trEl.getAttribute('data-hi-node');
+            var on = hiNode === id || (hiEdge != null && (edges[hiEdge].a === Number(id) || edges[hiEdge].b === Number(id)));
+            trEl.classList.toggle('is-hi', Boolean(on));
+          });
+          frameEl.querySelectorAll('[data-hi-edge]').forEach(function (trEl) {
+            var idx = Number(trEl.getAttribute('data-hi-edge'));
+            var on = hiEdge === idx || (hiNode != null && (edges[idx].a === Number(hiNode) || edges[idx].b === Number(hiNode)));
+            trEl.classList.toggle('is-hi', Boolean(on));
+          });
+        }
+
         function draw(hiNode, hiEdge) {
-          var html = '<defs><marker id="s07-arr" viewBox="0 -5 10 10" refX="8.5" refY="0" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,-4.5 L9.5,0 L0,4.5 Z" fill="#62635b"/></marker>' +
-            '<marker id="s07-arr-hi" viewBox="0 -5 10 10" refX="8.5" refY="0" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,-4.5 L9.5,0 L0,4.5 Z" fill="#2b62a0"/></marker></defs>';
+          var html = '';
           edges.forEach(function (e, idx) {
             var na = nodes[e.a], nb = nodes[e.b];
             var dx = nb.x - na.x, dy = nb.y - na.y, d = Math.hypot(dx, dy) || 1;
-            var x1 = na.x + (dx / d) * 38, y1 = na.y + (dy / d) * 38;
-            var x2 = nb.x - (dx / d) * 48, y2 = nb.y - (dy / d) * 48;
+            var x1 = na.x + (dx / d) * 40, y1 = na.y + (dy / d) * 40;
+            var tipX = nb.x - (dx / d) * 42, tipY = nb.y - (dy / d) * 42;
             var active = hiEdge === idx || hiNode === na.id || hiNode === nb.id;
             var dim = (hiNode != null || hiEdge != null) && !active;
-            var sw = e.w === 2 ? 10 : 5;
-            html += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + (active ? '#2b62a0' : '#8c8a7e') + '" stroke-opacity="' + (dim ? '0.2' : '1') + '" stroke-width="' + sw + '" stroke-linecap="round" marker-end="url(#' + (active ? 's07-arr-hi' : 's07-arr') + ')"/>';
+            var sw = e.w === 2 ? 9.5 : 4.8;
+            var col = active ? '#2b62a0' : '#8c8a7e';
+            html += '<g data-svg-edge="' + idx + '" style="cursor:pointer">';
+            html += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + tipX.toFixed(1) + '" y2="' + tipY.toFixed(1) + '" stroke="transparent" stroke-width="26"/>';
+            html += buildSlideArrow(x1, y1, tipX, tipY, sw, col, dim ? 0.2 : 1, true);
             if (e.w > 1) {
-              var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+              var mx = (x1 + tipX) / 2, my = (y1 + tipY) / 2;
               html += '<rect x="' + (mx - 22) + '" y="' + (my - 16) + '" width="44" height="32" rx="10" fill="#dce6f9" stroke="#2b62a0" stroke-width="2" opacity="' + (dim ? '0.25' : '1') + '"/>';
               html += '<text x="' + mx + '" y="' + (my + 8) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#0d2d5c" opacity="' + (dim ? '0.25' : '1') + '">2x</text>';
             }
+            html += '</g>';
           });
           nodes.forEach(function (n) {
             var active = hiNode === n.id || (hiEdge != null && (edges[hiEdge].a === Number(n.id) || edges[hiEdge].b === Number(n.id)));
             var dim = (hiNode != null || hiEdge != null) && !active;
-            html += '<g transform="translate(' + n.x + ',' + n.y + ')" opacity="' + (dim ? '0.25' : '1') + '">';
+            html += '<g data-svg-node="' + n.id + '" transform="translate(' + n.x + ',' + n.y + ')" opacity="' + (dim ? '0.25' : '1') + '" style="cursor:pointer">';
             if (active) html += '<circle r="44" fill="none" stroke="#2b62a0" stroke-width="5" opacity="0.45"/>';
             html += '<circle r="34" fill="' + n.c + '" stroke="#f5f4ef" stroke-width="5"/>';
             html += '<text y="8" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" font-weight="800" fill="#fff">' + n.id + '</text>';
             html += '<text y="66" text-anchor="middle" font-family="LINE Seed JP, sans-serif" font-size="26" font-weight="800" fill="#1a1b18">' + n.label + '</text>';
             html += '</g>';
           });
-          frameEl.querySelector('#s07-svg').innerHTML = html;
+          svgEl.innerHTML = html;
+          syncRowHighlights(hiNode, hiEdge);
+
+          svgEl.querySelectorAll('[data-svg-node]').forEach(function (g) {
+            var nid = g.getAttribute('data-svg-node');
+            g.addEventListener('pointerenter', function () { draw(nid, null); });
+            g.addEventListener('pointerleave', function () { draw(pinnedNode, pinnedEdge); });
+            g.addEventListener('click', function () {
+              pinnedEdge = null;
+              pinnedNode = pinnedNode === nid ? null : nid;
+              draw(pinnedNode, pinnedEdge);
+            });
+          });
+          svgEl.querySelectorAll('[data-svg-edge]').forEach(function (g) {
+            var eid = Number(g.getAttribute('data-svg-edge'));
+            g.addEventListener('pointerenter', function () { draw(null, eid); });
+            g.addEventListener('pointerleave', function () { draw(pinnedNode, pinnedEdge); });
+            g.addEventListener('click', function () {
+              pinnedNode = null;
+              pinnedEdge = pinnedEdge === eid ? null : eid;
+              draw(pinnedNode, pinnedEdge);
+            });
+          });
 
           if (hiNode != null) {
             var nd = nodes[Number(hiNode)];
@@ -571,12 +628,24 @@
         draw(null, null);
 
         frameEl.querySelectorAll('[data-hi-node]').forEach(function (trEl) {
-          trEl.addEventListener('pointerenter', function () { draw(trEl.getAttribute('data-hi-node'), null); });
-          trEl.addEventListener('pointerleave', function () { draw(null, null); });
+          var nid = trEl.getAttribute('data-hi-node');
+          trEl.addEventListener('pointerenter', function () { draw(nid, null); });
+          trEl.addEventListener('pointerleave', function () { draw(pinnedNode, pinnedEdge); });
+          trEl.addEventListener('click', function () {
+            pinnedEdge = null;
+            pinnedNode = pinnedNode === nid ? null : nid;
+            draw(pinnedNode, pinnedEdge);
+          });
         });
         frameEl.querySelectorAll('[data-hi-edge]').forEach(function (trEl) {
-          trEl.addEventListener('pointerenter', function () { draw(null, Number(trEl.getAttribute('data-hi-edge'))); });
-          trEl.addEventListener('pointerleave', function () { draw(null, null); });
+          var eid = Number(trEl.getAttribute('data-hi-edge'));
+          trEl.addEventListener('pointerenter', function () { draw(null, eid); });
+          trEl.addEventListener('pointerleave', function () { draw(pinnedNode, pinnedEdge); });
+          trEl.addEventListener('click', function () {
+            pinnedNode = null;
+            pinnedEdge = pinnedEdge === eid ? null : eid;
+            draw(pinnedNode, pinnedEdge);
+          });
         });
       }
     },
@@ -618,7 +687,7 @@
       },
       mount: function (frameEl) {
         var btn = frameEl.querySelector('#s08-to-tool');
-        if (btn) btn.addEventListener('click', function () { jumpToToolWithPreset('mentions'); });
+        if (btn) btn.addEventListener('click', function () { close(); });
       }
     }
   ];
@@ -754,6 +823,7 @@
     var openState = force != null ? Boolean(force) : !ovEl.classList.contains('is-open');
     ovEl.classList.toggle('is-open', openState);
     ovEl.setAttribute('aria-hidden', openState ? 'false' : 'true');
+    ovEl.inert = !openState;
     if (openState) renderOverview();
   }
 
@@ -761,14 +831,24 @@
      Seamless FLIP Expand / Collapse from Top-Right Mini Thumbnail
      ======================================================================== */
 
+  function cancelOverlayAnims() {
+    if (typeof overlayEl.getAnimations === 'function') {
+      overlayEl.getAnimations().forEach(function (a) { a.cancel(); });
+    }
+  }
+
   function open(startIndex, opts) {
     opts = opts || {};
+    cancelOverlayAnims();
+    isClosing = false;
     if (startIndex != null) curIndex = Math.max(0, Math.min(FRAMES.length - 1, startIndex));
     isOpen = true;
     fitStage();
+    overlayEl.inert = false;
     overlayEl.classList.add('is-open');
     overlayEl.setAttribute('aria-hidden', 'false');
     goTo(curIndex, { instant: true, force: true });
+    if (overlayEl.focus) overlayEl.focus({ preventScroll: true });
 
     if (!opts.instant && !isReducedMotion() && typeof overlayEl.animate === 'function' && triggerBtn) {
       var r = triggerBtn.getBoundingClientRect();
@@ -799,18 +879,25 @@
 
   function close(opts) {
     opts = opts || {};
-    if (!isOpen) return;
+    if (!isOpen || isClosing) return;
+    isClosing = true;
     if (s06AutoTimer) { clearInterval(s06AutoTimer); s06AutoTimer = null; }
     toggleOverview(false);
+    cancelOverlayAnims();
 
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(function () {});
     }
 
-    function finishClose() {
+    function finishClose(animRef) {
+      if (!isClosing) return;
+      isClosing = false;
       isOpen = false;
       overlayEl.classList.remove('is-open');
       overlayEl.setAttribute('aria-hidden', 'true');
+      overlayEl.inert = true;
+      if (animRef) animRef.cancel();
+      if (triggerBtn && triggerBtn.focus) triggerBtn.focus({ preventScroll: true });
       if (typeof opts.after === 'function') opts.after();
     }
 
@@ -828,11 +915,13 @@
         { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')', borderRadius: '28px', opacity: 0.2 }
       ], {
         duration: 360,
-        easing: FLIP_EASING
+        easing: FLIP_EASING,
+        fill: 'forwards'
       });
-      anim.onfinish = finishClose;
+      anim.onfinish = function () { finishClose(anim); };
+      anim.oncancel = function () { /* cancelled by reopen */ };
     } else {
-      finishClose();
+      finishClose(null);
     }
   }
 
@@ -848,15 +937,23 @@
 
   function initSlides() {
     triggerBtn.addEventListener('click', function () { open(curIndex); });
-    shPrev.addEventListener('click', function () { goTo(curIndex - 1); });
-    shNext.addEventListener('click', function () { goTo(curIndex + 1); });
-    shCounter.addEventListener('click', function () { toggleOverview(); });
-    shOverview.addEventListener('click', function () { toggleOverview(); });
-    shFs.addEventListener('click', toggleFullscreen);
+    triggerBtn.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open(curIndex);
+      }
+    });
+    shPrev.addEventListener('click', function () { shPrev.blur(); goTo(curIndex - 1); });
+    shNext.addEventListener('click', function () { shNext.blur(); goTo(curIndex + 1); });
+    shCounter.addEventListener('click', function () { shCounter.blur(); toggleOverview(); });
+    shOverview.addEventListener('click', function () { shOverview.blur(); toggleOverview(); });
+    shFs.addEventListener('click', function () { shFs.blur(); toggleFullscreen(); });
     shLang.addEventListener('click', function () {
+      shLang.blur();
       if (global.NetGraphApp) global.NetGraphApp.toggleLang();
     });
-    shClose.addEventListener('click', function () { close(); });
+    shClose.addEventListener('click', function () { shClose.blur(); close(); });
     ovClose.addEventListener('click', function () { toggleOverview(false); });
     ovEl.addEventListener('click', function (e) { if (e.target === ovEl) toggleOverview(false); });
 
@@ -872,7 +969,8 @@
     document.addEventListener('fullscreenchange', fitStage);
 
     document.addEventListener('keydown', function (e) {
-      if (!isOpen) return;
+      if (!isOpen || isClosing) return;
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       var k = e.key;
       if (k === 'Escape') {
@@ -888,7 +986,7 @@
       } else if (ovEl.classList.contains('is-open')) {
         return;
       } else if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') {
-        if (k === ' ' && e.target && e.target.tagName === 'BUTTON') return;
+        if (k === ' ' && e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'A') && overlayEl.contains(e.target)) return;
         e.preventDefault();
         goTo(curIndex + 1);
       } else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') {

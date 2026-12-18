@@ -48,9 +48,26 @@
       slBack: 'ツールへ',
       thumbPlay: '再生 · 8',
       createBlankTitle: 'ゼロから作る',
-      createBlankSub: '空のキャンバスで新規作成',
-      toastNewCanvas: '新しいキャンバスを作成しました',
+      createBlankSub: '新しいグラフを作成（ブラウザに自動保存）',
+      myGraphs: '自分のグラフ',
+      samples: 'サンプル',
+      emptyTitle: '空のキャンバスです',
+      emptySub: 'ダブルクリックまたは下の「点追加」でノードを作成 · ファイルをドロップして読み込み',
+      untitledPrefix: 'マイグラフ',
+      editedSuffix: ' (編集)',
+      deleteGraph: 'このグラフを削除',
+      undo: '元に戻す',
+      toastNewCanvas: '新しいグラフを作成しました',
       toastRenamed: 'グラフ名を変更しました',
+      toastDeletedGraph: 'グラフを削除しました',
+      toastRestoredGraph: 'グラフを元に戻しました',
+      toastMergedEdge: '同じ向きの線と統合しました',
+      toastUndirMerged: '双方向の線を無向エッジに統合しました',
+      toastExportErr: '画像の書き出しに失敗しました',
+      changeColor: '色を変更',
+      imgFmtTitle: 'Image · PNG / SVG（凡例・タイトル付き）',
+      imgFmtDesc: 'Week 12 宿題提出（図1枚＋点と線の意味明記）やスライド貼り付けにそのまま使えます。凡例は下部「詳細」から編集できます。',
+      sampleFilesDesc: 'yohman/26-2-Dataviz Week 12 Activity 1 の配布ファイルから実ファイル読込を試せます。',
       mute: '一時ミュート',
       unmute: '復帰',
       delete: '削除',
@@ -127,9 +144,26 @@
       slBack: 'Workbench',
       thumbPlay: 'Play · 8',
       createBlankTitle: 'Start from Scratch',
-      createBlankSub: 'New empty canvas',
-      toastNewCanvas: 'Created a blank canvas',
+      createBlankSub: 'New empty canvas (auto-saved locally)',
+      myGraphs: 'My Graphs',
+      samples: 'Samples',
+      emptyTitle: 'Empty canvas',
+      emptySub: 'Double-click or use "Add Node" below to add dots · Drop a file anywhere to upload',
+      untitledPrefix: 'My Graph',
+      editedSuffix: ' (edited)',
+      deleteGraph: 'Delete this graph',
+      undo: 'Undo',
+      toastNewCanvas: 'Created a new graph',
       toastRenamed: 'Graph renamed',
+      toastDeletedGraph: 'Deleted graph',
+      toastRestoredGraph: 'Graph restored',
+      toastMergedEdge: 'Merged with existing edge',
+      toastUndirMerged: 'Merged reciprocal edges into undirected links',
+      toastExportErr: 'Failed to export image',
+      changeColor: 'Change color',
+      imgFmtTitle: 'Image · PNG / SVG (with Title & Legend)',
+      imgFmtDesc: 'Ready for Week 12 homework submission or slides. Edit the node/edge legend from Settings below.',
+      sampleFilesDesc: 'Test real file import using the Week 12 Activity 1 class sample files.',
       mute: 'Mute',
       unmute: 'Restore',
       delete: 'Delete',
@@ -179,9 +213,14 @@
      Application State
      ======================================================================== */
 
+  var STORAGE_KEY = 'netgraph_studio_workspaces_v1';
+
   var state = {
     lang: 'ja',
     presetId: 'mentions',
+    userGraphId: null,    /* active user-saved workspace id, or null when viewing a clean sample */
+    userGraphs: [],       /* [{ id, updatedAt, graph }] persisted in localStorage */
+    lastDeletedWorkspace: null,
     mode: 'select',       /* select | add | connect */
     layout: 'force',      /* force | circle | grid */
     sizeBy: 'inDegree',   /* fixed | degree | inDegree | outDegree | betweenness */
@@ -201,8 +240,11 @@
   };
 
   /* DOM refs */
+  var appShell = document.getElementById('app');
   var svgEl = document.getElementById('graph-svg');
   var canvasWrap = document.getElementById('canvas-wrap');
+  var emptyCanvasHint = document.getElementById('empty-canvas-hint');
+  var presetFloating = document.querySelector('.preset-floating');
   var presetPillShell = document.querySelector('.preset-pill-shell');
   var presetPillBtn = document.getElementById('preset-pill-btn');
   var presetPillTitle = document.getElementById('preset-pill-title');
@@ -210,6 +252,7 @@
   var btnRenameGraph = document.getElementById('btn-rename-graph');
   var btnNewCanvas = document.getElementById('btn-new-canvas');
   var presetMenu = document.getElementById('preset-menu');
+  var rightRail = document.getElementById('right-rail');
   var btnFit = document.getElementById('btn-fit');
   var btnSettings = document.getElementById('btn-settings');
   var settingsPopover = document.getElementById('settings-popover');
@@ -244,7 +287,12 @@
   var simLinks = [];
   var layoutAnimFrame = null;
   var toastTimer = null;
+  var fitTimer = null;
+  var enterTimer = null;
+  var saveTimer = null;
   var shiftDragSource = null;
+  var cachedMaxMetric = 1;
+  var reciprocalEdgeIds = new Set();
 
   function tr(key) {
     return (I18N[state.lang] && I18N[state.lang][key]) || key;
@@ -256,13 +304,274 @@
     return obj[state.lang] || obj.ja || obj.en || '';
   }
 
-  function showToast(msg) {
-    toastEl.textContent = msg;
+  function showToast(msg, opts) {
+    opts = opts || {};
+    toastEl.innerHTML = '';
+    var span = document.createElement('span');
+    span.textContent = msg;
+    toastEl.appendChild(span);
+    toastEl.classList.remove('is-action');
+    if (opts.actionLabel && typeof opts.onAction === 'function') {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-undo';
+      btn.textContent = opts.actionLabel;
+      btn.addEventListener('click', function () {
+        toastEl.classList.remove('is-show', 'is-action');
+        if (toastTimer) clearTimeout(toastTimer);
+        opts.onAction();
+      });
+      toastEl.appendChild(btn);
+      toastEl.classList.add('is-action');
+    }
     toastEl.classList.add('is-show');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
-      toastEl.classList.remove('is-show');
-    }, 2600);
+      toastEl.classList.remove('is-show', 'is-action');
+    }, opts.duration || (opts.actionLabel ? 5200 : 2600));
+  }
+
+  /* ========================================================================
+     Multi-Graph LocalStorage Persistence (My Graphs)
+     ======================================================================== */
+
+  function serializeGraph(g) {
+    if (!g) return null;
+    var title = typeof g.title === 'object' && g.title
+      ? { ja: String(g.title.ja || g.title.en || ''), en: String(g.title.en || g.title.ja || '') }
+      : { ja: String(g.title || ''), en: String(g.title || '') };
+    var leg = g.legend || {
+      node: { ja: '点：人物・要素', en: 'Node: Entity' },
+      edge: { ja: '線：つながり', en: 'Edge: Relationship' }
+    };
+    return {
+      title: title,
+      directed: Boolean(g.directed),
+      sizeBy: state.sizeBy || g.sizeBy || 'degree',
+      legend: {
+        node: typeof leg.node === 'object' ? { ja: String(leg.node.ja || ''), en: String(leg.node.en || '') } : { ja: String(leg.node || ''), en: String(leg.node || '') },
+        edge: typeof leg.edge === 'object' ? { ja: String(leg.edge.ja || ''), en: String(leg.edge.en || '') } : { ja: String(leg.edge || ''), en: String(leg.edge || '') }
+      },
+      nodes: (g.nodes || []).map(function (n, idx) {
+        return {
+          id: String(n.id),
+          label: String(n.label != null ? n.label : n.id),
+          group: String(n.group || ''),
+          color: IO.sanitizeColor(n.color, IO.groupColor(n.group, idx)),
+          x: IO.isNum(n.x) ? Math.round(Number(n.x) * 10) / 10 : null,
+          y: IO.isNum(n.y) ? Math.round(Number(n.y) * 10) / 10 : null,
+          muted: Boolean(n.muted)
+        };
+      }),
+      edges: (g.edges || []).map(function (e, idx) {
+        return {
+          id: String(e.id || ('e' + idx)),
+          source: IO.endpointId(e.source),
+          target: IO.endpointId(e.target),
+          weight: IO.isNum(e.weight) && Number(e.weight) > 0 ? Number(e.weight) : 1,
+          label: String(e.label || '')
+        };
+      }).filter(function (e) { return e.source && e.target && e.source !== e.target; })
+    };
+  }
+
+  function loadWorkspacesFromStorage() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { activeId: null, userGraphs: [] };
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.userGraphs)) return { activeId: null, userGraphs: [] };
+      var cleanList = parsed.userGraphs.filter(function (w) {
+        return w && w.id && w.graph && Array.isArray(w.graph.nodes) && Array.isArray(w.graph.edges);
+      }).slice(0, 40);
+      return {
+        activeId: typeof parsed.activeId === 'string' ? parsed.activeId : null,
+        userGraphs: cleanList
+      };
+    } catch (_) {
+      return { activeId: null, userGraphs: [] };
+    }
+  }
+
+  function persistWorkspacesNow() {
+    try {
+      if (!global.localStorage) return;
+      var activeId = state.userGraphId ? ('user:' + state.userGraphId) : (state.presetId ? ('preset:' + state.presetId) : null);
+      var payload = {
+        version: 1,
+        activeId: activeId,
+        userGraphs: state.userGraphs
+      };
+      global.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {
+      /* Storage disabled or quota exceeded; continue gracefully in memory */
+    }
+  }
+
+  function nextUntitledNumber() {
+    var used = new Set();
+    state.userGraphs.forEach(function (w) {
+      var tJa = (w.graph && w.graph.title && w.graph.title.ja) || '';
+      var tEn = (w.graph && w.graph.title && w.graph.title.en) || '';
+      var m = (tJa + ' ' + tEn).match(/(?:マイグラフ|My Graph|無題のグラフ|Untitled Graph)\s*(\d+)/i);
+      if (m) used.add(Number(m[1]));
+    });
+    var n = 1;
+    while (used.has(n)) n++;
+    return n;
+  }
+
+  function registerCurrentAsUserGraph(customTitle) {
+    var id = 'ug_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1000).toString(36);
+    if (customTitle) {
+      state.graph.title = typeof customTitle === 'object' ? customTitle : { ja: String(customTitle), en: String(customTitle) };
+    }
+    var entry = {
+      id: id,
+      updatedAt: Date.now(),
+      graph: serializeGraph(state.graph)
+    };
+    state.userGraphs.unshift(entry);
+    state.userGraphId = id;
+    state.presetId = null;
+    persistWorkspacesNow();
+    renderPresetMenu();
+    return entry;
+  }
+
+  function saveCurrentWorkspace(opts) {
+    opts = opts || {};
+    if (!state.graph) return;
+
+    /* Copy-on-write: explicit edit on a clean sample forks into My Graphs automatically */
+    if (!state.userGraphId && opts.forkSample) {
+      var baseJa = (state.graph.title && state.graph.title.ja) || pickBi(state.graph.title) || tr('untitledPrefix');
+      var baseEn = (state.graph.title && state.graph.title.en) || pickBi(state.graph.title) || tr('untitledPrefix');
+      if (!opts.keepTitle) {
+        if (baseJa.indexOf('(編集)') === -1) baseJa = baseJa + I18N.ja.editedSuffix;
+        if (baseEn.indexOf('(edited)') === -1) baseEn = baseEn + I18N.en.editedSuffix;
+      }
+      registerCurrentAsUserGraph({ ja: baseJa, en: baseEn });
+      return;
+    }
+
+    if (!state.userGraphId) return;
+
+    var doWrite = function () {
+      var entry = state.userGraphs.find(function (w) { return w.id === state.userGraphId; });
+      if (entry) {
+        entry.graph = serializeGraph(state.graph);
+        entry.updatedAt = Date.now();
+        persistWorkspacesNow();
+        renderPresetMenu();
+      }
+    };
+
+    if (opts.immediate) {
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+      doWrite();
+    } else {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        saveTimer = null;
+        doWrite();
+      }, 280);
+    }
+  }
+
+  function createBlankUserGraph() {
+    cancelLayoutAnim();
+    resetTransientSelection();
+    var p = Presets.clone('blank');
+    var num = nextUntitledNumber();
+    p.title = {
+      ja: I18N.ja.untitledPrefix + ' ' + num,
+      en: I18N.en.untitledPrefix + ' ' + num
+    };
+    state.graph = p;
+    state.sizeBy = p.sizeBy || 'degree';
+    sizeSelect.value = state.sizeBy;
+    state.layout = 'force';
+    document.querySelectorAll('[data-layout]').forEach(function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-layout') === 'force');
+    });
+    legendNodeInput.value = pickBi(p.legend.node);
+    legendEdgeInput.value = pickBi(p.legend.edge);
+    registerCurrentAsUserGraph(p.title);
+    rebuildGraphRender({ normalizeCoords: false, preservePositions: false, fit: true });
+    showToast(tr('toastNewCanvas'));
+  }
+
+  function loadUserGraph(id) {
+    var entry = state.userGraphs.find(function (w) { return w.id === id; });
+    if (!entry) return;
+    cancelLayoutAnim();
+    resetTransientSelection();
+    var cloned = JSON.parse(JSON.stringify(entry.graph));
+    state.userGraphId = entry.id;
+    state.presetId = null;
+    state.graph = cloned;
+    state.sizeBy = cloned.sizeBy || 'degree';
+    sizeSelect.value = state.sizeBy;
+    state.layout = 'force';
+    document.querySelectorAll('[data-layout]').forEach(function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-layout') === 'force');
+    });
+    cloned.nodes.forEach(function (n) { state.enteringNodeIds.add(n.id); });
+    legendNodeInput.value = pickBi(cloned.legend && cloned.legend.node);
+    legendEdgeInput.value = pickBi(cloned.legend && cloned.legend.edge);
+    persistWorkspacesNow();
+    renderPresetMenu();
+    var hasPos = cloned.nodes.some(function (n) { return IO.isNum(n.x) && IO.isNum(n.y); });
+    rebuildGraphRender({ normalizeCoords: false, preservePositions: hasPos, fit: true });
+  }
+
+  function deleteUserGraph(id) {
+    var idx = state.userGraphs.findIndex(function (w) { return w.id === id; });
+    if (idx === -1) return;
+    var removed = state.userGraphs.splice(idx, 1)[0];
+    state.lastDeletedWorkspace = { entry: removed, index: idx };
+    var wasActive = state.userGraphId === id;
+
+    if (wasActive) {
+      if (state.userGraphs.length > 0) {
+        loadUserGraph(state.userGraphs[0].id);
+      } else {
+        loadPreset('mentions');
+      }
+    } else {
+      persistWorkspacesNow();
+      renderPresetMenu();
+    }
+
+    showToast(tr('toastDeletedGraph'), {
+      actionLabel: tr('undo'),
+      onAction: function () {
+        if (!state.lastDeletedWorkspace) return;
+        var item = state.lastDeletedWorkspace;
+        state.lastDeletedWorkspace = null;
+        var insertAt = Math.min(item.index, state.userGraphs.length);
+        state.userGraphs.splice(insertAt, 0, item.entry);
+        persistWorkspacesNow();
+        loadUserGraph(item.entry.id);
+        showToast(tr('toastRestoredGraph'));
+      }
+    });
+  }
+
+  function cancelLayoutAnim() {
+    if (layoutAnimFrame) {
+      cancelAnimationFrame(layoutAnimFrame);
+      layoutAnimFrame = null;
+    }
+  }
+
+  function resetTransientSelection() {
+    state.selectedNodeId = null;
+    state.selectedEdgeId = null;
+    state.connectSourceId = null;
+    state.hoveredNodeId = null;
+    if (tempLayer) tempLayer.selectAll('*').remove();
   }
 
   function getCanvasSize() {
@@ -286,27 +595,6 @@
     svg = d3.select(svgEl);
     svg.selectAll('*').remove();
 
-    var defs = svg.append('defs');
-    function makeMarker(id, color) {
-      var m = defs.append('marker')
-        .attr('id', id)
-        .attr('viewBox', '0 -5 10 10')
-        .attr('refX', 8.5)
-        .attr('refY', 0)
-        .attr('markerWidth', 6.5)
-        .attr('markerHeight', 6.5)
-        .attr('orient', 'auto')
-        .attr('markerUnits', 'userSpaceOnUse');
-      m.append('path')
-        .attr('d', 'M0,-4.5 L9.5,0 L0,4.5 Z')
-        .attr('fill', color);
-    }
-
-    makeMarker('ng-arrow-default', '#8c8a7e');
-    makeMarker('ng-arrow-hi', '#2b62a0');
-    makeMarker('ng-arrow-sel', '#b03f2b');
-    makeMarker('ng-arrow-dim', 'rgba(140,138,126,0.28)');
-
     rootG = svg.append('g').attr('class', 'ng-root');
     edgeLayer = rootG.append('g').attr('class', 'ng-edges');
     tempLayer = rootG.append('g').attr('class', 'ng-temp');
@@ -318,6 +606,12 @@
         if (event.shiftKey) return false;
         if (event.type === 'dblclick') return false;
         return !event.ctrlKey || event.type === 'wheel';
+      })
+      .on('start', function (event) {
+        if (event.sourceEvent && fitTimer) {
+          clearTimeout(fitTimer);
+          fitTimer = null;
+        }
       })
       .on('zoom', function (event) {
         rootG.attr('transform', event.transform);
@@ -360,14 +654,57 @@
     });
   }
 
+  function buildArrowHeadPath(tipX, tipY, ux, uy, headLen, headHalfW) {
+    var nx = -uy;
+    var ny = ux;
+    var bx = tipX - ux * headLen;
+    var by = tipY - uy * headLen;
+    var lx = bx + nx * headHalfW;
+    var ly = by + ny * headHalfW;
+    var rx = bx - nx * headHalfW;
+    var ry = by - ny * headHalfW;
+    var notchX = tipX - ux * (headLen * 0.78);
+    var notchY = tipY - uy * (headLen * 0.78);
+    return (
+      'M' + tipX.toFixed(1) + ',' + tipY.toFixed(1) +
+      ' L' + lx.toFixed(1) + ',' + ly.toFixed(1) +
+      ' L' + notchX.toFixed(1) + ',' + notchY.toFixed(1) +
+      ' L' + rx.toFixed(1) + ',' + ry.toFixed(1) + ' Z'
+    );
+  }
+
   function drawTempLine(x1, y1, x2, y2) {
+    var dx = x2 - x1;
+    var dy = y2 - y1;
+    var dist = Math.hypot(dx, dy);
+    var directed = Boolean(state.graph && state.graph.directed);
+    var endX = x2;
+    var endY = y2;
+    var arrowD = '';
+    if (directed && dist > 14) {
+      var ux = dx / dist;
+      var uy = dy / dist;
+      var hl = 12;
+      endX = x2 - ux * (hl * 0.74);
+      endY = y2 - uy * (hl * 0.74);
+      arrowD = buildArrowHeadPath(x2, y2, ux, uy, hl, 5.5);
+    }
+
     var line = tempLayer.selectAll('line.temp-link').data([1]);
     line.enter()
       .append('line')
       .attr('class', 'temp-link')
       .merge(line)
       .attr('x1', x1).attr('y1', y1)
-      .attr('x2', x2).attr('y2', y2);
+      .attr('x2', endX).attr('y2', endY);
+
+    var head = tempLayer.selectAll('path.temp-arrow').data(arrowD ? [arrowD] : []);
+    head.exit().remove();
+    head.enter()
+      .append('path')
+      .attr('class', 'temp-arrow')
+      .merge(head)
+      .attr('d', function (d) { return d; });
   }
 
   /* ========================================================================
@@ -380,17 +717,37 @@
       degree: 0, inDegree: 0, outDegree: 0, betweenness: 0
     };
     if (state.sizeBy === 'fixed') return 22;
+    var raw = m[state.sizeBy] || 0;
+    if (raw <= 0) return 18;
+    return 19 + Math.sqrt(raw / Math.max(1, cachedMaxMetric)) * 20;
+  }
 
+  function refreshPerformanceCaches() {
     var maxVal = 1;
-    if (state.metrics) {
+    if (state.metrics && state.sizeBy !== 'fixed') {
       state.metrics.byId.forEach(function (v) {
         var x = v[state.sizeBy] || 0;
         if (x > maxVal) maxVal = x;
       });
     }
-    var raw = m[state.sizeBy] || 0;
-    if (raw <= 0) return 18;
-    return 19 + Math.sqrt(raw / maxVal) * 20;
+    cachedMaxMetric = maxVal;
+
+    reciprocalEdgeIds = new Set();
+    if (state.graph && state.graph.directed) {
+      var pairSet = new Set();
+      state.graph.edges.forEach(function (e) {
+        var s = IO.endpointId(e.source);
+        var t = IO.endpointId(e.target);
+        if (s && t && s !== t) pairSet.add(JSON.stringify([s, t]));
+      });
+      state.graph.edges.forEach(function (e) {
+        var s = IO.endpointId(e.source);
+        var t = IO.endpointId(e.target);
+        if (s && t && pairSet.has(JSON.stringify([t, s]))) {
+          reciprocalEdgeIds.add(e.id);
+        }
+      });
+    }
   }
 
   function metricDisplayValue(n) {
@@ -405,14 +762,51 @@
   }
 
   function hasReciprocalEdge(edge) {
-    if (!state.graph.directed) return false;
-    var s = edge.source.id || edge.source;
-    var t = edge.target.id || edge.target;
-    return state.graph.edges.some(function (other) {
-      var os = other.source.id || other.source;
-      var ot = other.target.id || other.target;
-      return os === t && ot === s;
-    });
+    if (!state.graph || !state.graph.directed) return false;
+    return reciprocalEdgeIds.has(edge.id);
+  }
+
+  function formatEdgeDisplayText(d) {
+    var w = Number(d.weight) || 1;
+    var wStr = String(w);
+    if (d.label) {
+      if (w !== 1 && d.label !== wStr && d.label !== (wStr + 'x')) {
+        return d.label + ' · ' + wStr;
+      }
+      return d.label;
+    }
+    return w !== 1 ? wStr : '';
+  }
+
+  function measureBadgeWidth(text) {
+    if (!text) return 0;
+    var px = 0;
+    for (var i = 0; i < text.length; i++) {
+      px += text.charCodeAt(i) > 255 ? 12.2 : 7.2;
+    }
+    return Math.max(24, Math.ceil(px + 14));
+  }
+
+  function updateSingleEdgeLabel(edge) {
+    var text = formatEdgeDisplayText(edge);
+    var gEl = edgeLayer.selectAll('g.g-edge').filter(function (d) { return d.id === edge.id; });
+    if (gEl.empty()) return;
+    var tEl = gEl.select('.g-edge-weight').text(text);
+    var bg = gEl.select('.g-edge-weight-bg');
+    if (text) {
+      var w = measureBadgeWidth(text);
+      var geo = edgePathGeometry(edge);
+      bg.attr('width', w).attr('height', 18).attr('x', geo.mx - w / 2).attr('y', geo.my - 9).style('display', null);
+      tEl.attr('x', geo.mx).attr('y', geo.my).style('display', null);
+    } else {
+      bg.style('display', 'none');
+      tEl.style('display', 'none');
+    }
+  }
+
+  function edgeStrokeWidth(e) {
+    var w = Number(e.weight) || 1;
+    return Math.min(8.5, 1.45 + Math.sqrt(Math.max(0.5, w)) * 1.35);
   }
 
   function edgePathGeometry(link) {
@@ -420,53 +814,126 @@
     var sy = link.source.y || 0;
     var tx = link.target.x || 0;
     var ty = link.target.y || 0;
+    var directed = Boolean(state.graph && state.graph.directed);
+    var sw = edgeStrokeWidth(link);
+    var headLen = directed ? Math.min(19, Math.max(10.5, sw * 1.85 + 6.2)) : 0;
+    var headHalfW = directed ? Math.min(9.5, Math.max(5.0, sw * 0.88 + 2.8)) : 0;
+    var rSrc = nodeRadius(link.source) + 4;
+    var rTgtTip = nodeRadius(link.target) + (directed ? 5 : 4);
+
+    // Self-loop safety
+    var srcId = link.source.id || link.source;
+    var tgtId = link.target.id || link.target;
+    if (String(srcId) === String(tgtId)) {
+      var r = nodeRadius(link.source);
+      var loopR = Math.max(24, r * 0.95);
+      var startX = sx - r * 0.65;
+      var startY = sy - r * 0.82;
+      var tipX = sx + r * 0.65;
+      var tipY = sy - r * 0.82 - 2;
+      var c1x = sx - loopR * 1.35;
+      var c1y = sy - r - loopR * 1.75;
+      var c2x = sx + loopR * 1.35;
+      var c2y = sy - r - loopR * 1.75;
+      var tdx = tipX - c2x, tdy = tipY - c2y, td = Math.hypot(tdx, tdy) || 1;
+      var aux = tdx / td, auy = tdy / td;
+      var endX = directed ? tipX - aux * (headLen * 0.72) : tipX;
+      var endY = directed ? tipY - auy * (headLen * 0.72) : tipY;
+      var loopD = 'M' + startX.toFixed(1) + ',' + startY.toFixed(1) +
+        ' C' + c1x.toFixed(1) + ',' + c1y.toFixed(1) +
+        ' ' + c2x.toFixed(1) + ',' + c2y.toFixed(1) +
+        ' ' + endX.toFixed(1) + ',' + endY.toFixed(1);
+      var loopHitD = 'M' + startX.toFixed(1) + ',' + startY.toFixed(1) +
+        ' C' + c1x.toFixed(1) + ',' + c1y.toFixed(1) +
+        ' ' + c2x.toFixed(1) + ',' + c2y.toFixed(1) +
+        ' ' + tipX.toFixed(1) + ',' + tipY.toFixed(1);
+      return {
+        d: loopD,
+        hitD: loopHitD,
+        arrowD: directed ? buildArrowHeadPath(tipX, tipY, aux, auy, headLen * 0.85, headHalfW * 0.85) : '',
+        mx: sx,
+        my: sy - r - loopR * 1.35
+      };
+    }
+
     var dx = tx - sx;
     var dy = ty - sy;
-    var dist = Math.hypot(dx, dy) || 1;
-    var rSrc = nodeRadius(link.source) + 3;
-    var rTgt = nodeRadius(link.target) + (state.graph.directed ? 9 : 3);
-
+    var dist = Math.hypot(dx, dy);
+    if (dist < 1e-3) {
+      return { d: '', hitD: '', arrowD: '', mx: sx, my: sy };
+    }
     var ux = dx / dist;
     var uy = dy / dist;
 
     if (hasReciprocalEdge(link)) {
-      var curve = Math.min(44, Math.max(22, dist * 0.16));
+      var curve = Math.min(46, Math.max(24, dist * 0.17));
       var nx = -uy;
       var ny = ux;
       var cx = (sx + tx) / 2 + nx * curve;
       var cy = (sy + ty) / 2 + ny * curve;
 
       var sdx = cx - sx, sdy = cy - sy, sd = Math.hypot(sdx, sdy) || 1;
-      var tdx = tx - cx, tdy = ty - cy, td = Math.hypot(tdx, tdy) || 1;
+      var tdx2 = tx - cx, tdy2 = ty - cy, td2 = Math.hypot(tdx2, tdy2) || 1;
+
+      /* Proximity guard: prevent 180-deg arrow inversion when reciprocal nodes overlap closely */
+      if (dist <= (rSrc + rTgtTip) * 0.65 || sd <= rSrc + 4 || td2 <= rTgtTip + 6) {
+        return { d: '', hitD: '', arrowD: '', mx: (sx + tx) / 2, my: (sy + ty) / 2 };
+      }
 
       var x1 = sx + (sdx / sd) * rSrc;
       var y1 = sy + (sdy / sd) * rSrc;
-      var x2 = tx - (tdx / td) * rTgt;
-      var y2 = ty - (tdy / td) * rTgt;
+      var tipX2 = tx - (tdx2 / td2) * rTgtTip;
+      var tipY2 = ty - (tdy2 / td2) * rTgtTip;
 
-      var mx = 0.25 * x1 + 0.5 * cx + 0.25 * x2;
-      var my = 0.25 * y1 + 0.5 * cy + 0.25 * y2;
+      /* Exact tangent at t=1 of quadratic Bezier (x1,y1)-(cx,cy)-(tipX2,tipY2) */
+      var adx = tipX2 - cx;
+      var ady = tipY2 - cy;
+      var ad = Math.hypot(adx, ady) || 1;
+      var ax = adx / ad;
+      var ay = ady / ad;
+
+      var localLen = Math.min(headLen, Math.max(6, ad * 0.55));
+      var localHalfW = headLen > 0 ? headHalfW * (localLen / headLen) : 0;
+      var baseDist = directed ? Math.min(ad * 0.65, localLen * 0.72) : 0;
+      var x2 = tipX2 - ax * baseDist;
+      var y2 = tipY2 - ay * baseDist;
+
+      var mx = 0.25 * x1 + 0.5 * cx + 0.25 * tipX2;
+      var my = 0.25 * y1 + 0.5 * cy + 0.25 * tipY2;
       return {
         d: 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Q' + cx.toFixed(1) + ',' + cy.toFixed(1) + ' ' + x2.toFixed(1) + ',' + y2.toFixed(1),
+        hitD: 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Q' + cx.toFixed(1) + ',' + cy.toFixed(1) + ' ' + tipX2.toFixed(1) + ',' + tipY2.toFixed(1),
+        arrowD: directed ? buildArrowHeadPath(tipX2, tipY2, ax, ay, localLen, localHalfW) : '',
         mx: mx,
         my: my
       };
     }
 
+    var avail = dist - rSrc - rTgtTip;
+    if (avail <= 2) {
+      return { d: '', hitD: '', arrowD: '', mx: (sx + tx) / 2, my: (sy + ty) / 2 };
+    }
+
     var x1s = sx + ux * rSrc;
     var y1s = sy + uy * rSrc;
-    var x2s = tx - ux * rTgt;
-    var y2s = ty - uy * rTgt;
-    return {
-      d: 'M' + x1s.toFixed(1) + ',' + y1s.toFixed(1) + ' L' + x2s.toFixed(1) + ',' + y2s.toFixed(1),
-      mx: (x1s + x2s) / 2,
-      my: (y1s + y2s) / 2
-    };
-  }
+    var tipXs = tx - ux * rTgtTip;
+    var tipYs = ty - uy * rTgtTip;
 
-  function edgeStrokeWidth(e) {
-    var w = Number(e.weight) || 1;
-    return Math.min(9.5, 1.9 + Math.sqrt(Math.max(0.5, w)) * 1.45);
+    var slen = directed ? Math.min(headLen, Math.max(6, avail * 0.75)) : 0;
+    var shw = directed && headLen > 0 ? headHalfW * (slen / headLen) : 0;
+    var shaftEndDist = directed ? Math.min(avail - 0.5, slen * 0.72) : 0;
+    var x2s = tipXs - ux * shaftEndDist;
+    var y2s = tipYs - uy * shaftEndDist;
+
+    return {
+      d: (avail > slen * 0.72 + 0.5)
+        ? ('M' + x1s.toFixed(1) + ',' + y1s.toFixed(1) + ' L' + x2s.toFixed(1) + ',' + y2s.toFixed(1))
+        : '',
+      hitD: 'M' + x1s.toFixed(1) + ',' + y1s.toFixed(1) + ' L' + tipXs.toFixed(1) + ',' + tipYs.toFixed(1),
+      arrowD: directed ? buildArrowHeadPath(tipXs, tipYs, ux, uy, slen, shw) : '',
+      mx: (x1s + tipXs) / 2,
+      my: (y1s + tipYs) / 2
+    };
   }
 
   /* ========================================================================
@@ -475,9 +942,11 @@
 
   function rebuildGraphRender(opts) {
     opts = opts || {};
+    cancelLayoutAnim();
     var g = state.graph;
     var prevComp = state.metrics ? state.metrics.components : 1;
     state.metrics = IO.computeMetrics(g);
+    refreshPerformanceCaches();
 
     if (opts.checkSplit && state.metrics.components > prevComp) {
       showToast(tr('toastSplit') + ' ' + prevComp + ' → ' + state.metrics.components + ')');
@@ -485,11 +954,14 @@
 
     var sz = getCanvasSize();
     g.nodes.forEach(function (n, idx) {
-      if (!isFinite(n.x) || !isFinite(n.y)) {
+      if (!IO.isNum(n.x) || !IO.isNum(n.y)) {
         var angle = -Math.PI / 2 + (idx / Math.max(1, g.nodes.length)) * Math.PI * 2;
         var rad = Math.min(sz.usableW, sz.usableH) * 0.32;
         n.x = sz.cx + Math.cos(angle) * rad;
         n.y = sz.cy + Math.sin(angle) * rad;
+      } else {
+        n.x = Number(n.x);
+        n.y = Number(n.y);
       }
     });
 
@@ -501,8 +973,8 @@
       var spanX = maxX - minX;
       var spanY = maxY - minY;
       if (spanX > 1 || spanY > 1) {
-        var targetW = Math.min(820, sz.usableW * 0.84);
-        var targetH = Math.min(500, sz.usableH * 0.78);
+        var targetW = Math.min(860, sz.usableW * 0.86);
+        var targetH = Math.min(540, sz.usableH * 0.80);
         var sc = Math.min(
           spanX > 1 ? targetW / spanX : 1,
           spanY > 1 ? targetH / spanY : 1
@@ -518,13 +990,24 @@
 
     var nodeById = new Map(g.nodes.map(function (n) { return [String(n.id), n]; }));
     simNodes = g.nodes;
-    simLinks = g.edges.map(function (e) {
-      var sid = String(typeof e.source === 'object' ? e.source.id : e.source);
-      var tid = String(typeof e.target === 'object' ? e.target.id : e.target);
-      e.source = nodeById.get(sid);
-      e.target = nodeById.get(tid);
-      return e;
-    }).filter(function (e) { return e.source && e.target; });
+    var validEdges = [];
+    g.edges.forEach(function (e) {
+      var sid = IO.endpointId(e.source);
+      var tid = IO.endpointId(e.target);
+      var sNode = nodeById.get(sid);
+      var tNode = nodeById.get(tid);
+      if (sNode && tNode && sid !== tid) {
+        e.source = sNode;
+        e.target = tNode;
+        validEdges.push(e);
+      }
+    });
+    g.edges = validEdges;
+    simLinks = validEdges;
+
+    if (emptyCanvasHint) {
+      emptyCanvasHint.classList.toggle('is-show', simNodes.length === 0);
+    }
 
     var edgeSel = edgeLayer.selectAll('g.g-edge').data(simLinks, function (d) { return d.id; });
     edgeSel.exit().remove();
@@ -546,6 +1029,7 @@
 
     edgeEnter.append('path').attr('class', 'g-edge-hit');
     edgeEnter.append('path').attr('class', 'g-edge-line');
+    edgeEnter.append('path').attr('class', 'g-edge-arrow');
     edgeEnter.append('rect').attr('class', 'g-edge-weight-bg');
     edgeEnter.append('text').attr('class', 'g-edge-weight');
 
@@ -553,12 +1037,12 @@
     edgeMerged.select('.g-edge-line').attr('stroke-width', function (d) { return edgeStrokeWidth(d); });
 
     edgeMerged.each(function (d) {
-      var text = d.label ? (d.weight > 1 && d.label !== String(d.weight) && d.label !== (d.weight + 'x') ? d.label + ' · ' + d.weight : d.label) : (d.weight !== 1 ? String(d.weight) : '');
+      var text = formatEdgeDisplayText(d);
       var gEl = d3.select(this);
       var tEl = gEl.select('.g-edge-weight').text(text);
       var bg = gEl.select('.g-edge-weight-bg');
       if (text) {
-        var w = Math.max(22, text.length * 7.2 + 10);
+        var w = measureBadgeWidth(text);
         bg.attr('width', w).attr('height', 18).style('display', null);
         tEl.style('display', null);
       } else {
@@ -608,18 +1092,22 @@
       .attr('dy', function (d) { return nodeRadius(d) + 18; })
       .text(function (d) { return d.label; });
 
+    if (enterTimer) { clearTimeout(enterTimer); enterTimer = null; }
     if (state.enteringNodeIds.size) {
-      setTimeout(function () { state.enteringNodeIds.clear(); }, 420);
+      enterTimer = setTimeout(function () {
+        state.enteringNodeIds.clear();
+        enterTimer = null;
+      }, 420);
     }
 
     if (simulation) simulation.stop();
-    var charge = simNodes.length > 25 ? -360 : -520;
-    var linkDist = simNodes.length > 20 ? 115 : 155;
+    var charge = simNodes.length > 25 ? -380 : -560;
+    var linkDist = simNodes.length > 20 ? 120 : 168;
 
     simulation = d3.forceSimulation(simNodes)
-      .force('link', d3.forceLink(simLinks).id(function (d) { return d.id; }).distance(linkDist).strength(0.55))
+      .force('link', d3.forceLink(simLinks).id(function (d) { return d.id; }).distance(linkDist).strength(0.5))
       .force('charge', d3.forceManyBody().strength(charge))
-      .force('collide', d3.forceCollide().radius(function (d) { return nodeRadius(d) + 22; }))
+      .force('collide', d3.forceCollide().radius(function (d) { return nodeRadius(d) + 28; }))
       .force('centerX', d3.forceX(sz.cx).strength(0.04))
       .force('centerY', d3.forceY(sz.cy).strength(0.05))
       .on('tick', updatePositions);
@@ -627,7 +1115,7 @@
     if (state.layout !== 'force') {
       simulation.stop();
     } else if (opts.preservePositions) {
-      simulation.alpha(0.18).restart();
+      simulation.alpha(0.16).restart();
     } else if (opts.reheat !== false) {
       simulation.alpha(0.65).restart();
     } else {
@@ -639,8 +1127,15 @@
     updateMetricsUI();
     renderDock();
     renderDrawerTable();
+    if (fitTimer) { clearTimeout(fitTimer); fitTimer = null; }
     if (opts.fit) {
-      setTimeout(fitToView, opts.preservePositions ? 80 : 320);
+      fitTimer = setTimeout(function () {
+        fitTimer = null;
+        fitToView();
+      }, opts.preservePositions ? 100 : 340);
+    }
+    if (opts.save) {
+      saveCurrentWorkspace({ forkSample: Boolean(opts.forkSample) });
     }
   }
 
@@ -648,8 +1143,9 @@
     edgeLayer.selectAll('g.g-edge').each(function (d) {
       var geo = edgePathGeometry(d);
       var gEl = d3.select(this);
-      gEl.select('.g-edge-line').attr('d', geo.d);
-      gEl.select('.g-edge-hit').attr('d', geo.d);
+      gEl.select('.g-edge-line').attr('d', geo.d || null);
+      gEl.select('.g-edge-hit').attr('d', geo.hitD || geo.d || null);
+      gEl.select('.g-edge-arrow').attr('d', geo.arrowD || null);
       var bg = gEl.select('.g-edge-weight-bg');
       var w = parseFloat(bg.attr('width')) || 22;
       bg.attr('x', geo.mx - w / 2).attr('y', geo.my - 9);
@@ -668,6 +1164,8 @@
     return d3.drag()
       .on('start', function (event, d) {
         closePopovers();
+        cancelLayoutAnim();
+        if (fitTimer) { clearTimeout(fitTimer); fitTimer = null; }
         dragStartX = event.x;
         dragStartY = event.y;
         moved = false;
@@ -722,7 +1220,9 @@
           d.fy = null;
         }
 
-        if (!moved) {
+        if (moved) {
+          saveCurrentWorkspace();
+        } else {
           state.selectedNodeId = state.selectedNodeId === d.id ? null : d.id;
           state.selectedEdgeId = null;
           syncVisualStates();
@@ -766,8 +1266,8 @@
     if (srcId === tgtId) return;
     var g = state.graph;
     var existing = g.edges.find(function (e) {
-      var s = typeof e.source === 'object' ? e.source.id : e.source;
-      var t = typeof e.target === 'object' ? e.target.id : e.target;
+      var s = IO.endpointId(e.source);
+      var t = IO.endpointId(e.target);
       return g.directed
         ? (s === srcId && t === tgtId)
         : ((s === srcId && t === tgtId) || (s === tgtId && t === srcId));
@@ -790,7 +1290,7 @@
       state.selectedEdgeId = newEdge.id;
       state.selectedNodeId = null;
     }
-    rebuildGraphRender({ preservePositions: true });
+    rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
   }
 
   function addNodeAt(x, y, labelOverride) {
@@ -803,10 +1303,20 @@
     state.enteringNodeIds.add(id);
     state.selectedNodeId = id;
     state.selectedEdgeId = null;
-    rebuildGraphRender({ preservePositions: true });
+    rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
   }
 
   function syncVisualStates() {
+    var nodeIds = new Set(simNodes.map(function (n) { return n.id; }));
+    var edgeIds = new Set(simLinks.map(function (e) { return e.id; }));
+    if (state.hoveredNodeId && !nodeIds.has(state.hoveredNodeId)) state.hoveredNodeId = null;
+    if (state.selectedNodeId && !nodeIds.has(state.selectedNodeId)) state.selectedNodeId = null;
+    if (state.connectSourceId && !nodeIds.has(state.connectSourceId)) {
+      state.connectSourceId = null;
+      if (tempLayer) tempLayer.selectAll('*').remove();
+    }
+    if (state.selectedEdgeId && !edgeIds.has(state.selectedEdgeId)) state.selectedEdgeId = null;
+
     var focusId = state.hoveredNodeId || state.selectedNodeId;
     var neighborIds = new Set();
     if (focusId) {
@@ -827,7 +1337,6 @@
         return !neighborIds.has(d.id);
       });
 
-    var dir = Boolean(state.graph.directed);
     edgeLayer.selectAll('g.g-edge').each(function (d) {
       var isMuted = Boolean(d.source.muted || d.target.muted);
       var isSel = d.id === state.selectedEdgeId;
@@ -839,14 +1348,6 @@
          .classed('is-selected', isSel)
          .classed('is-highlight', isHi)
          .classed('is-dim', isDim);
-
-      var markerId = !dir ? null :
-        isSel ? 'url(#ng-arrow-sel)' :
-        isHi ? 'url(#ng-arrow-hi)' :
-        (isDim || isMuted) ? 'url(#ng-arrow-dim)' :
-        'url(#ng-arrow-default)';
-
-      gEl.select('.g-edge-line').attr('marker-end', markerId);
     });
   }
 
@@ -856,10 +1357,7 @@
       b.classList.toggle('is-active', b.getAttribute('data-layout') === nextLayout);
     });
 
-    if (layoutAnimFrame) {
-      cancelAnimationFrame(layoutAnimFrame);
-      layoutAnimFrame = null;
-    }
+    cancelLayoutAnim();
 
     if (nextLayout === 'force') {
       simNodes.forEach(function (n) { n.fx = null; n.fy = null; });
@@ -872,12 +1370,13 @@
     var nCount = simNodes.length;
     if (!nCount) return;
 
-    var starts = simNodes.map(function (n) { return { x: n.x || sz.cx, y: n.y || sz.cy }; });
+    var animNodes = simNodes.slice();
+    var starts = animNodes.map(function (n) { return { x: n.x || sz.cx, y: n.y || sz.cy }; });
     var targets = [];
 
     if (nextLayout === 'circle') {
       var rad = Math.min(sz.usableW, sz.usableH) * 0.36;
-      simNodes.forEach(function (_, i) {
+      animNodes.forEach(function (_, i) {
         var a = -Math.PI / 2 + (i / nCount) * Math.PI * 2;
         targets.push({ x: sz.cx + Math.cos(a) * rad, y: sz.cy + Math.sin(a) * rad });
       });
@@ -888,7 +1387,7 @@
       var stepY = Math.min(130, sz.usableH / Math.max(1, rows));
       var startX = sz.cx - ((cols - 1) * stepX) / 2;
       var startY = sz.cy - ((rows - 1) * stepY) / 2;
-      simNodes.forEach(function (_, i) {
+      animNodes.forEach(function (_, i) {
         targets.push({
           x: startX + (i % cols) * stepX,
           y: startY + Math.floor(i / cols) * stepY
@@ -901,13 +1400,17 @@
     function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 
     function step(now) {
+      if (animNodes.length !== simNodes.length) {
+        layoutAnimFrame = null;
+        return;
+      }
       var p = Math.min(1, (now - t0) / dur);
       var k = easeOutCubic(p);
-      for (var i = 0; i < simNodes.length; i++) {
-        simNodes[i].x = starts[i].x + (targets[i].x - starts[i].x) * k;
-        simNodes[i].y = starts[i].y + (targets[i].y - starts[i].y) * k;
-        simNodes[i].fx = simNodes[i].x;
-        simNodes[i].fy = simNodes[i].y;
+      for (var i = 0; i < animNodes.length; i++) {
+        animNodes[i].x = starts[i].x + (targets[i].x - starts[i].x) * k;
+        animNodes[i].y = starts[i].y + (targets[i].y - starts[i].y) * k;
+        animNodes[i].fx = animNodes[i].x;
+        animNodes[i].fy = animNodes[i].y;
       }
       updatePositions();
       if (p < 1) {
@@ -915,6 +1418,7 @@
       } else {
         layoutAnimFrame = null;
         fitToView();
+        saveCurrentWorkspace();
       }
     }
     layoutAnimFrame = requestAnimationFrame(step);
@@ -952,14 +1456,42 @@
       presetPillTitle.textContent = pickBi(state.graph.title);
     }
 
-    var sampleItems = Presets.SAMPLES.map(function (id) {
-      var p = Presets.PRESETS[id];
-      var act = id === state.presetId ? ' is-active' : '';
-      return '<button type="button" class="pm-item' + act + '" data-pid="' + id + '" role="option">' +
-        '<span class="pm-item-title">' + escHtml(pickBi(p.title)) + '</span>' +
-        '<span class="pm-item-meta">' + escHtml(pickBi(p.meta)) + '</span>' +
-      '</button>';
-    }).join('');
+    var userSection = '';
+    if (state.userGraphs.length > 0) {
+      var userRows = state.userGraphs.map(function (w) {
+        var act = w.id === state.userGraphId ? ' is-active' : '';
+        var nLen = (w.graph && w.graph.nodes ? w.graph.nodes.length : 0);
+        var eLen = (w.graph && w.graph.edges ? w.graph.edges.length : 0);
+        var meta = state.lang === 'ja' ? (nLen + '点 · ' + eLen + '線') : (nLen + 'n · ' + eLen + 'e');
+        return (
+          '<div class="pm-user-row">' +
+            '<button type="button" class="pm-item' + act + '" data-uid="' + escAttr(w.id) + '" role="option">' +
+              '<span class="pm-item-left">' +
+                '<span class="pm-saved-dot" aria-hidden="true"></span>' +
+                '<span class="pm-item-title">' + escHtml(pickBi(w.graph.title) || tr('untitledPrefix')) + '</span>' +
+              '</span>' +
+              '<span class="pm-item-meta">' + escHtml(meta) + '</span>' +
+            '</button>' +
+            '<button type="button" class="pm-del-btn" data-del-uid="' + escAttr(w.id) + '" title="' + escAttr(tr('deleteGraph')) + '" aria-label="' + escAttr(tr('deleteGraph')) + '">✕</button>' +
+          '</div>'
+        );
+      }).join('');
+      userSection =
+        '<div class="pm-sec-label">' + escHtml(tr('myGraphs')) + '</div>' +
+        userRows +
+        '<div class="pm-divider"></div>';
+    }
+
+    var sampleItems =
+      '<div class="pm-sec-label">' + escHtml(tr('samples')) + '</div>' +
+      Presets.SAMPLES.map(function (id) {
+        var p = Presets.PRESETS[id];
+        var act = (!state.userGraphId && id === state.presetId) ? ' is-active' : '';
+        return '<button type="button" class="pm-item' + act + '" data-pid="' + id + '" role="option">' +
+          '<span class="pm-item-title">' + escHtml(pickBi(p.title)) + '</span>' +
+          '<span class="pm-item-meta">' + escHtml(pickBi(p.meta)) + '</span>' +
+        '</button>';
+      }).join('');
 
     var createCard =
       '<div class="pm-divider"></div>' +
@@ -975,14 +1507,31 @@
         '</span>' +
       '</button>';
 
-    presetMenu.innerHTML = sampleItems + createCard;
+    presetMenu.innerHTML = userSection + sampleItems + createCard;
+
+    presetMenu.querySelectorAll('[data-uid]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        loadUserGraph(btn.getAttribute('data-uid'));
+        togglePresetMenu(false);
+      });
+    });
+
+    presetMenu.querySelectorAll('[data-del-uid]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        deleteUserGraph(btn.getAttribute('data-del-uid'));
+      });
+    });
 
     presetMenu.querySelectorAll('[data-pid]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var pid = btn.getAttribute('data-pid');
-        loadPreset(pid);
         togglePresetMenu(false);
-        if (pid === 'blank') showToast(tr('toastNewCanvas'));
+        if (pid === 'blank') {
+          createBlankUserGraph();
+        } else {
+          loadPreset(pid);
+        }
       });
     });
   }
@@ -1001,17 +1550,11 @@
     presetPillShell.classList.remove('is-renaming');
     if (save && state.graph) {
       var nextName = presetRenameInput.value.trim();
-      if (nextName) {
-        if (typeof state.graph.title !== 'object' || !state.graph.title) {
-          state.graph.title = { ja: nextName, en: nextName };
-        } else {
-          state.graph.title[state.lang] = nextName;
-          if (state.presetId === 'blank' || !state.presetId) {
-            state.graph.title.ja = nextName;
-            state.graph.title.en = nextName;
-          }
-        }
+      var prevName = pickBi(state.graph.title);
+      if (nextName && nextName !== prevName) {
+        state.graph.title = { ja: nextName, en: nextName };
         presetPillTitle.textContent = nextName;
+        saveCurrentWorkspace({ forkSample: true, keepTitle: true, immediate: true });
         showToast(tr('toastRenamed'));
       }
     }
@@ -1021,7 +1564,9 @@
     state.presetMenuOpen = force != null ? Boolean(force) : !state.presetMenuOpen;
     presetMenu.classList.toggle('is-open', state.presetMenuOpen);
     presetMenu.setAttribute('aria-hidden', state.presetMenuOpen ? 'false' : 'true');
+    presetMenu.inert = !state.presetMenuOpen;
     presetPillBtn.setAttribute('aria-expanded', state.presetMenuOpen ? 'true' : 'false');
+    if (presetFloating) presetFloating.classList.toggle('is-menu-open', state.presetMenuOpen);
     if (state.presetMenuOpen) toggleSettings(false);
   }
 
@@ -1029,8 +1574,10 @@
     state.settingsOpen = force != null ? Boolean(force) : !state.settingsOpen;
     settingsPopover.classList.toggle('is-open', state.settingsOpen);
     settingsPopover.setAttribute('aria-hidden', state.settingsOpen ? 'false' : 'true');
+    settingsPopover.inert = !state.settingsOpen;
     btnSettings.classList.toggle('is-open', state.settingsOpen);
     btnSettings.setAttribute('aria-expanded', state.settingsOpen ? 'true' : 'false');
+    if (appShell) appShell.classList.toggle('is-settings-open', state.settingsOpen);
     if (state.settingsOpen) togglePresetMenu(false);
   }
 
@@ -1038,8 +1585,11 @@
     state.drawerOpen = force != null ? Boolean(force) : !state.drawerOpen;
     dataDrawer.classList.toggle('is-open', state.drawerOpen);
     dataDrawer.setAttribute('aria-hidden', state.drawerOpen ? 'false' : 'true');
+    dataDrawer.inert = !state.drawerOpen;
     btnTableToggle.classList.toggle('is-on', state.drawerOpen);
     btnTableToggle.setAttribute('aria-expanded', state.drawerOpen ? 'true' : 'false');
+    if (rightRail) rightRail.classList.toggle('is-shifted', state.drawerOpen);
+    if (appShell) appShell.classList.toggle('is-drawer-open', state.drawerOpen);
     if (state.drawerOpen) renderDrawerTable();
   }
 
@@ -1063,6 +1613,18 @@
       btn.classList.toggle('is-active', wantDir === Boolean(state.graph.directed));
     });
     legendLineGlyph.textContent = state.graph.directed ? '→' : '—';
+  }
+
+  function stepWeight(edge, delta) {
+    var cur = Number(edge.weight) || 1;
+    var next = Math.round((cur + delta) * 100) / 100;
+    if (delta < 0) {
+      if (cur <= 1) next = Math.max(0.1, Math.round((cur - 0.1) * 100) / 100);
+      else next = Math.max(1, next);
+    } else {
+      next = Math.max(1, next);
+    }
+    edge.weight = next;
   }
 
   function renderDock() {
@@ -1090,26 +1652,44 @@
             '<button type="button" id="dock-del-node" class="dock-btn is-danger">' + tr('delete') + '</button>' +
           '</div>';
 
-        document.getElementById('dock-node-label').addEventListener('input', function (e) {
-          node.label = e.target.value || node.id;
-          nodeLayer.selectAll('g.g-node').filter(function (d) { return d.id === node.id; }).select('.g-node-label').text(node.label);
-          renderDrawerTable();
+        var dockLblInp = document.getElementById('dock-node-label');
+        var prevNodeLabel = node.label;
+        dockLblInp.addEventListener('input', function (e) {
+          node.label = e.target.value;
+          var display = node.label || node.id;
+          nodeLayer.selectAll('g.g-node').filter(function (d) { return d.id === node.id; }).select('.g-node-label').text(display);
+          var rowInp = ddBody.querySelector('[data-edit-label="' + CSS.escape(node.id) + '"]');
+          if (rowInp && document.activeElement !== rowInp) rowInp.value = node.label;
+          saveCurrentWorkspace({ forkSample: true });
         });
+        dockLblInp.addEventListener('blur', function () {
+          if (!node.label || !node.label.trim()) {
+            node.label = prevNodeLabel || node.id;
+            dockLblInp.value = node.label;
+            nodeLayer.selectAll('g.g-node').filter(function (d) { return d.id === node.id; }).select('.g-node-label').text(node.label);
+            renderDrawerTable();
+          } else {
+            prevNodeLabel = node.label;
+          }
+        });
+
         document.getElementById('dock-node-group').addEventListener('input', function (e) {
           node.group = e.target.value;
-          renderDrawerTable();
+          var rowGrp = ddBody.querySelector('[data-edit-group="' + CSS.escape(node.id) + '"]');
+          if (rowGrp && document.activeElement !== rowGrp) rowGrp.value = node.group;
+          saveCurrentWorkspace({ forkSample: true });
         });
         selectionDock.querySelectorAll('.swatch').forEach(function (btn) {
           btn.addEventListener('click', function () {
             node.color = btn.getAttribute('data-color');
-            rebuildGraphRender({ preservePositions: true });
+            rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
           });
         });
         document.getElementById('dock-mute').addEventListener('click', function () {
           node.muted = !node.muted;
           if (!node.muted) showToast(tr('toastUnmuted'));
-          else showToast(node.label + ' — ' + tr('toastMuted'));
-          rebuildGraphRender({ preservePositions: true, checkSplit: node.muted });
+          else showToast((node.label || node.id) + ' — ' + tr('toastMuted'));
+          rebuildGraphRender({ preservePositions: true, checkSplit: node.muted, save: true, forkSample: true });
         });
         document.getElementById('dock-del-node').addEventListener('click', function () {
           deleteNode(node.id);
@@ -1121,38 +1701,52 @@
     if (state.selectedEdgeId) {
       var edge = state.graph.edges.find(function (e) { return e.id === state.selectedEdgeId; });
       if (edge) {
-        var sLabel = edge.source.label || edge.source;
-        var tLabel = edge.target.label || edge.target;
+        var sLabel = (edge.source && typeof edge.source === 'object' ? (edge.source.label || edge.source.id) : edge.source);
+        var tLabel = (edge.target && typeof edge.target === 'object' ? (edge.target.label || edge.target.id) : edge.target);
         var arrow = state.graph.directed ? ' → ' : ' — ';
         selectionDock.innerHTML =
           '<div class="dock-inner">' +
-            '<span class="dock-stat">' + escHtml(sLabel + arrow + tLabel) + '</span>' +
+            '<span class="dock-stat">' + escHtml(String(sLabel) + arrow + String(tLabel)) + '</span>' +
             '<span class="sp-label">' + tr('weight') + '</span>' +
-            '<div class="stepper"><button type="button" id="dock-w-dec">−</button><span>' + (edge.weight || 1) + '</span><button type="button" id="dock-w-inc">＋</button></div>' +
+            '<div class="stepper"><button type="button" id="dock-w-dec">−</button><span>' + escHtml(edge.weight || 1) + '</span><button type="button" id="dock-w-inc">＋</button></div>' +
             '<input id="dock-edge-label" class="dock-input is-sm" value="' + escAttr(edge.label || '') + '" placeholder="' + escAttr(tr('edgeLabelPlaceholder')) + '">' +
             (state.graph.directed ? '<button type="button" id="dock-flip" class="dock-btn">⇄ ' + tr('reverse') + '</button>' : '') +
             '<button type="button" id="dock-del-edge" class="dock-btn is-danger">' + tr('delete') + '</button>' +
           '</div>';
 
         document.getElementById('dock-w-dec').addEventListener('click', function () {
-          edge.weight = Math.max(1, (Number(edge.weight) || 1) - 1);
-          rebuildGraphRender({ preservePositions: true });
+          stepWeight(edge, -1);
+          rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
         });
         document.getElementById('dock-w-inc').addEventListener('click', function () {
-          edge.weight = (Number(edge.weight) || 1) + 1;
-          rebuildGraphRender({ preservePositions: true });
+          stepWeight(edge, 1);
+          rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
         });
         document.getElementById('dock-edge-label').addEventListener('input', function (e) {
           edge.label = e.target.value;
-          rebuildGraphRender({ preservePositions: true });
+          updateSingleEdgeLabel(edge);
+          saveCurrentWorkspace({ forkSample: true });
         });
         var flipBtn = document.getElementById('dock-flip');
         if (flipBtn) {
           flipBtn.addEventListener('click', function () {
-            var tmp = edge.source;
-            edge.source = edge.target;
-            edge.target = tmp;
-            rebuildGraphRender({ preservePositions: true });
+            var sid = IO.endpointId(edge.source);
+            var tid = IO.endpointId(edge.target);
+            var dup = state.graph.edges.find(function (other) {
+              return other.id !== edge.id && IO.endpointId(other.source) === tid && IO.endpointId(other.target) === sid;
+            });
+            if (dup) {
+              dup.weight = Math.round(((Number(dup.weight) || 1) + (Number(edge.weight) || 1)) * 100) / 100;
+              if (!dup.label && edge.label) dup.label = edge.label;
+              state.graph.edges = state.graph.edges.filter(function (x) { return x.id !== edge.id; });
+              state.selectedEdgeId = dup.id;
+              showToast(tr('toastMergedEdge'));
+            } else {
+              var tmp = edge.source;
+              edge.source = edge.target;
+              edge.target = tmp;
+            }
+            rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
           });
         }
         document.getElementById('dock-del-edge').addEventListener('click', function () {
@@ -1168,20 +1762,30 @@
 
   function deleteNode(id) {
     state.graph.nodes = state.graph.nodes.filter(function (n) { return n.id !== id; });
+    var removedEdgeIds = new Set();
     state.graph.edges = state.graph.edges.filter(function (e) {
-      var s = typeof e.source === 'object' ? e.source.id : e.source;
-      var t = typeof e.target === 'object' ? e.target.id : e.target;
-      return s !== id && t !== id;
+      var s = IO.endpointId(e.source);
+      var t = IO.endpointId(e.target);
+      var keep = s !== id && t !== id;
+      if (!keep) removedEdgeIds.add(e.id);
+      return keep;
     });
     if (state.selectedNodeId === id) state.selectedNodeId = null;
-    if (state.connectSourceId === id) state.connectSourceId = null;
-    rebuildGraphRender({ preservePositions: true });
+    if (state.hoveredNodeId === id) state.hoveredNodeId = null;
+    if (state.connectSourceId === id) {
+      state.connectSourceId = null;
+      if (tempLayer) tempLayer.selectAll('*').remove();
+    }
+    if (state.selectedEdgeId && removedEdgeIds.has(state.selectedEdgeId)) {
+      state.selectedEdgeId = null;
+    }
+    rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
   }
 
   function deleteEdge(id) {
     state.graph.edges = state.graph.edges.filter(function (e) { return e.id !== id; });
     if (state.selectedEdgeId === id) state.selectedEdgeId = null;
-    rebuildGraphRender({ preservePositions: true });
+    rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
   }
 
   /* ========================================================================
@@ -1206,8 +1810,9 @@
       ddBody.innerHTML = state.graph.nodes.map(function (n) {
         var sel = n.id === state.selectedNodeId ? ' is-selected' : '';
         var mut = n.muted ? ' is-muted' : '';
+        var safeCol = IO.sanitizeColor(n.color, '#2b62a0');
         return '<div class="row-item' + sel + mut + '" data-nid="' + escAttr(n.id) + '">' +
-          '<button type="button" class="row-color-dot" data-cycle-color="' + escAttr(n.id) + '" style="background:' + escAttr(n.color || '#2b62a0') + '" title="色を変更"></button>' +
+          '<button type="button" class="row-color-dot" data-cycle-color="' + escAttr(n.id) + '" style="background:' + escAttr(safeCol) + '" title="' + escAttr(tr('changeColor')) + '"></button>' +
           '<div class="row-fields">' +
             '<input class="row-input" data-edit-label="' + escAttr(n.id) + '" value="' + escAttr(n.label) + '">' +
             '<input class="row-input row-group" data-edit-group="' + escAttr(n.id) + '" value="' + escAttr(n.group || '') + '" placeholder="' + escAttr(tr('groupPlaceholder')) + '">' +
@@ -1238,17 +1843,39 @@
           if (!n) return;
           var idx = IO.PALETTE.findIndex(function (p) { return p.hex.toLowerCase() === (n.color || '').toLowerCase(); });
           n.color = IO.PALETTE[(idx + 1) % IO.PALETTE.length].hex;
-          rebuildGraphRender({ preservePositions: true });
+          rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
         });
       });
 
       ddBody.querySelectorAll('[data-edit-label]').forEach(function (inp) {
+        var origLabel = inp.value;
         inp.addEventListener('input', function () {
           var id = inp.getAttribute('data-edit-label');
           var n = state.graph.nodes.find(function (x) { return x.id === id; });
           if (n) {
-            n.label = inp.value || n.id;
+            n.label = inp.value;
+            var display = n.label || n.id;
+            nodeLayer.selectAll('g.g-node').filter(function (d) { return d.id === id; }).select('.g-node-label').text(display);
+            if (state.selectedNodeId === id) {
+              var dockInp = document.getElementById('dock-node-label');
+              if (dockInp && document.activeElement !== dockInp) dockInp.value = n.label;
+            }
+            saveCurrentWorkspace({ forkSample: true });
+          }
+        });
+        inp.addEventListener('blur', function () {
+          var id = inp.getAttribute('data-edit-label');
+          var n = state.graph.nodes.find(function (x) { return x.id === id; });
+          if (n && (!n.label || !n.label.trim())) {
+            n.label = origLabel || n.id;
+            inp.value = n.label;
             nodeLayer.selectAll('g.g-node').filter(function (d) { return d.id === id; }).select('.g-node-label').text(n.label);
+            if (state.selectedNodeId === id) {
+              var dockInp = document.getElementById('dock-node-label');
+              if (dockInp) dockInp.value = n.label;
+            }
+          } else if (n) {
+            origLabel = n.label;
           }
         });
       });
@@ -1257,7 +1884,14 @@
         inp.addEventListener('input', function () {
           var id = inp.getAttribute('data-edit-group');
           var n = state.graph.nodes.find(function (x) { return x.id === id; });
-          if (n) n.group = inp.value;
+          if (n) {
+            n.group = inp.value;
+            if (state.selectedNodeId === id) {
+              var dockGrp = document.getElementById('dock-node-group');
+              if (dockGrp && document.activeElement !== dockGrp) dockGrp.value = n.group;
+            }
+            saveCurrentWorkspace({ forkSample: true });
+          }
         });
       });
 
@@ -1269,8 +1903,8 @@
           if (n) {
             n.muted = !n.muted;
             if (!n.muted) showToast(tr('toastUnmuted'));
-            else showToast(n.label + ' — ' + tr('toastMuted'));
-            rebuildGraphRender({ preservePositions: true, checkSplit: n.muted });
+            else showToast((n.label || n.id) + ' — ' + tr('toastMuted'));
+            rebuildGraphRender({ preservePositions: true, checkSplit: n.muted, save: true, forkSample: true });
           }
         });
       });
@@ -1285,17 +1919,19 @@
     }
 
     if (state.drawerTab === 'edges') {
-      var nodeMap = new Map(state.graph.nodes.map(function (n) { return [n.id, n.label]; }));
+      var nodeMap = new Map(state.graph.nodes.map(function (n) { return [n.id, n.label || n.id]; }));
       var arrow = state.graph.directed ? '→' : '—';
       ddBody.innerHTML = state.graph.edges.map(function (e) {
-        var sid = typeof e.source === 'object' ? e.source.id : e.source;
-        var tid = typeof e.target === 'object' ? e.target.id : e.target;
+        var sid = IO.endpointId(e.source);
+        var tid = IO.endpointId(e.target);
+        var sName = nodeMap.get(sid) || sid;
+        var tName = nodeMap.get(tid) || tid;
         var sel = e.id === state.selectedEdgeId ? ' is-selected' : '';
         return '<div class="row-item' + sel + '" data-eid="' + escAttr(e.id) + '">' +
-          '<div class="row-edge-pair">' +
-            escHtml(nodeMap.get(sid) || sid) +
+          '<div class="row-edge-pair" title="' + escAttr(sName + ' ' + arrow + ' ' + tName) + '">' +
+            '<span class="row-edge-node">' + escHtml(sName) + '</span>' +
             '<span class="row-edge-arrow">' + arrow + '</span>' +
-            escHtml(nodeMap.get(tid) || tid) +
+            '<span class="row-edge-node">' + escHtml(tName) + '</span>' +
           '</div>' +
           '<div class="mini-stepper">' +
             '<button type="button" data-w-dec="' + escAttr(e.id) + '">−</button>' +
@@ -1322,8 +1958,8 @@
           e.stopPropagation();
           var edge = state.graph.edges.find(function (x) { return x.id === btn.getAttribute('data-w-dec'); });
           if (edge) {
-            edge.weight = Math.max(1, (Number(edge.weight) || 1) - 1);
-            rebuildGraphRender({ preservePositions: true });
+            stepWeight(edge, -1);
+            rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
           }
         });
       });
@@ -1333,8 +1969,8 @@
           e.stopPropagation();
           var edge = state.graph.edges.find(function (x) { return x.id === btn.getAttribute('data-w-inc'); });
           if (edge) {
-            edge.weight = (Number(edge.weight) || 1) + 1;
-            rebuildGraphRender({ preservePositions: true });
+            stepWeight(edge, 1);
+            rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
           }
         });
       });
@@ -1348,18 +1984,26 @@
       return;
     }
 
+    function quotePairName(name) {
+      var s = String(name == null ? '' : name);
+      return /[,、，\t"→]|->/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+    }
+
     var pairLines = state.graph.edges.map(function (e) {
-      var s = (typeof e.source === 'object' ? e.source.label : e.source);
-      var t = (typeof e.target === 'object' ? e.target.label : e.target);
-      return (e.weight && e.weight !== 1) ? (s + ', ' + t + ', ' + e.weight) : (s + ', ' + t);
+      var s = (e.source && typeof e.source === 'object' ? (e.source.label || e.source.id) : e.source);
+      var t = (e.target && typeof e.target === 'object' ? (e.target.label || e.target.id) : e.target);
+      var base = quotePairName(s) + ', ' + quotePairName(t);
+      if (e.weight && e.weight !== 1) base += ', ' + e.weight;
+      if (e.label) base += ', ' + quotePairName(e.label);
+      return base;
     });
     var connectedIds = new Set();
     state.graph.edges.forEach(function (e) {
-      connectedIds.add(typeof e.source === 'object' ? e.source.id : e.source);
-      connectedIds.add(typeof e.target === 'object' ? e.target.id : e.target);
+      connectedIds.add(IO.endpointId(e.source));
+      connectedIds.add(IO.endpointId(e.target));
     });
     state.graph.nodes.forEach(function (n) {
-      if (!connectedIds.has(n.id)) pairLines.unshift(n.label);
+      if (!connectedIds.has(n.id)) pairLines.unshift(quotePairName(n.label || n.id));
     });
 
     ddBody.innerHTML =
@@ -1371,13 +2015,37 @@
 
     document.getElementById('paste-apply').addEventListener('click', function () {
       var txt = document.getElementById('paste-area').value;
+      var prevByLabel = new Map();
+      state.graph.nodes.forEach(function (n) {
+        prevByLabel.set(n.label || n.id, n);
+      });
       var parsed = IO.parsePairList(txt, state.graph.directed);
+      /* Carry over visual styling & coordinates for nodes with matching labels */
+      var reusedAnyPos = false;
+      parsed.nodes.forEach(function (n) {
+        var old = prevByLabel.get(n.label);
+        if (old) {
+          n.group = old.group || '';
+          n.color = old.color || n.color;
+          n.muted = Boolean(old.muted);
+          if (IO.isNum(old.x) && IO.isNum(old.y)) {
+            n.x = old.x;
+            n.y = old.y;
+            reusedAnyPos = true;
+          }
+        }
+      });
       parsed.title = state.graph.title;
       parsed.legend = state.graph.legend;
       state.graph = parsed;
-      state.selectedNodeId = null;
-      state.selectedEdgeId = null;
-      rebuildGraphRender({ fit: true });
+      resetTransientSelection();
+      if (state.layout !== 'force' && !reusedAnyPos) {
+        state.layout = 'force';
+        document.querySelectorAll('[data-layout]').forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-layout') === 'force');
+        });
+      }
+      rebuildGraphRender({ preservePositions: reusedAnyPos, fit: true, save: true, forkSample: true });
       showToast(tr('toastPasteDone'));
     });
   }
@@ -1390,6 +2058,7 @@
     closePopovers();
     modalTitle.textContent = title;
     modalBody.innerHTML = html;
+    modalBackdrop.inert = false;
     modalBackdrop.classList.add('is-open');
     modalBackdrop.setAttribute('aria-hidden', 'false');
   }
@@ -1397,6 +2066,8 @@
   function closeModal() {
     modalBackdrop.classList.remove('is-open');
     modalBackdrop.setAttribute('aria-hidden', 'true');
+    modalBackdrop.inert = true;
+    modalBody.innerHTML = '';
   }
 
   function triggerDownload(filename, content, mime) {
@@ -1405,7 +2076,10 @@
     var a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
+    a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
 
@@ -1413,36 +2087,37 @@
     var activeNodes = state.graph.nodes.filter(function (n) { return !n.muted; });
     var activeSet = new Set(activeNodes.map(function (n) { return n.id; }));
     var activeEdges = state.graph.edges.filter(function (e) {
-      var s = typeof e.source === 'object' ? e.source.id : e.source;
-      var t = typeof e.target === 'object' ? e.target.id : e.target;
+      var s = IO.endpointId(e.source);
+      var t = IO.endpointId(e.target);
       return activeSet.has(s) && activeSet.has(t);
     });
 
     var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     activeNodes.forEach(function (n) {
-      var r = nodeRadius(n) + 48;
-      if (n.x - r < minX) minX = n.x - r;
-      if (n.x + r > maxX) maxX = n.x + r;
-      if (n.y - r < minY) minY = n.y - r;
-      if (n.y + r > maxY) maxY = n.y + r;
+      var r = nodeRadius(n);
+      var lblHalf = Math.max(r + 36, measureBadgeWidth(n.label || n.id) * 0.68);
+      if (n.x - lblHalf < minX) minX = n.x - lblHalf;
+      if (n.x + lblHalf > maxX) maxX = n.x + lblHalf;
+      if (n.y - (r + 32) < minY) minY = n.y - (r + 32);
+      if (n.y + (r + 44) > maxY) maxY = n.y + (r + 44);
     });
     if (!activeNodes.length) { minX = 0; maxX = 800; minY = 0; maxY = 500; }
 
     var pad = 44, headerH = 66, footerH = 74;
-    var gw = Math.max(680, (maxX - minX) + pad * 2);
+    var gw = Math.max(720, (maxX - minX) + pad * 2);
     var gh = Math.max(420, (maxY - minY) + pad * 2);
     var W = Math.round(gw), H = Math.round(gh + headerH + footerH);
     var ox = (W - (maxX - minX)) / 2 - minX;
     var oy = headerH + (gh - (maxY - minY)) / 2 - minY;
 
     var titleText = pickBi(state.graph.title) || 'Network Graph';
+    if (titleText.length > 42) titleText = titleText.slice(0, 41) + '…';
     var legN = legendNodeInput.value || '';
     var legE = legendEdgeInput.value || '';
 
     var parts = [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">',
-      '  <defs><marker id="exp-arrow" viewBox="0 -5 10 10" refX="8.5" refY="0" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,-4.5 L9.5,0 L0,4.5 Z" fill="#8c8a7e"/></marker></defs>',
       '  <rect width="' + W + '" height="' + H + '" fill="#f5f4ef"/>',
       '  <text x="36" y="44" font-family="LINE Seed JP, Hiragino Sans, Noto Sans JP, sans-serif" font-size="24" font-weight="800" fill="#1a1b18">' + escXml(titleText) + '</text>',
       '  <text x="' + (W - 36) + '" y="44" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#62635b">Nodes ' + activeNodes.length + ' · Edges ' + activeEdges.length + '</text>',
@@ -1453,20 +2128,26 @@
     activeEdges.forEach(function (e) {
       var geo = edgePathGeometry(e);
       var sw = edgeStrokeWidth(e).toFixed(2);
-      var mk = state.graph.directed ? ' marker-end="url(#exp-arrow)"' : '';
-      parts.push('    <path d="' + geo.d + '" fill="none" stroke="#8c8a7e" stroke-width="' + sw + '" stroke-linecap="round"' + mk + '/>');
-      if (e.weight !== 1 || e.label) {
-        var txt = e.label || String(e.weight);
-        parts.push('    <rect x="' + (geo.mx - 16).toFixed(1) + '" y="' + (geo.my - 9).toFixed(1) + '" width="32" height="18" rx="7" fill="#fbfaf7" stroke="#dedcd3"/>');
-        parts.push('    <text x="' + geo.mx.toFixed(1) + '" y="' + (geo.my + 4).toFixed(1) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#62635b">' + escXml(txt) + '</text>');
+      if (geo.d) {
+        parts.push('    <path d="' + geo.d + '" fill="none" stroke="#8f8d81" stroke-width="' + sw + '" stroke-linecap="butt"/>');
+      }
+      if (geo.arrowD) {
+        parts.push('    <path d="' + geo.arrowD + '" fill="#8f8d81"/>');
+      }
+      var txt = formatEdgeDisplayText(e);
+      if (txt) {
+        var bw = measureBadgeWidth(txt);
+        parts.push('    <rect x="' + (geo.mx - bw / 2).toFixed(1) + '" y="' + (geo.my - 9).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="18" rx="7" fill="#fbfaf7" stroke="#dedcd3"/>');
+        parts.push('    <text x="' + geo.mx.toFixed(1) + '" y="' + (geo.my + 4).toFixed(1) + '" text-anchor="middle" font-family="JetBrains Mono, LINE Seed JP, sans-serif" font-size="11" font-weight="700" fill="#62635b">' + escXml(txt) + '</text>');
       }
     });
 
     activeNodes.forEach(function (n) {
       var r = nodeRadius(n);
       var badge = metricDisplayValue(n);
+      var col = IO.sanitizeColor(n.color, '#2b62a0');
       parts.push('    <g transform="translate(' + n.x.toFixed(1) + ',' + n.y.toFixed(1) + ')">');
-      parts.push('      <circle r="' + r.toFixed(1) + '" fill="' + escXml(n.color || '#2b62a0') + '" stroke="#fbfaf7" stroke-width="3"/>');
+      parts.push('      <circle r="' + r.toFixed(1) + '" fill="' + escXml(col) + '" stroke="#fbfaf7" stroke-width="3"/>');
       if (badge) parts.push('      <text y="4" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#ffffff">' + escXml(badge) + '</text>');
       parts.push('      <text y="' + (r + 18).toFixed(1) + '" text-anchor="middle" font-family="LINE Seed JP, Hiragino Sans, Noto Sans JP, sans-serif" font-size="13.5" font-weight="700" fill="#1a1b18" stroke="#f5f4ef" stroke-width="4" paint-order="stroke">' + escXml(n.label) + '</text>');
       parts.push('    </g>');
@@ -1488,18 +2169,32 @@
     var url = URL.createObjectURL(blob);
     var img = new Image();
     img.onload = function () {
-      var scale = 2;
-      var canvas = document.createElement('canvas');
-      canvas.width = built.width * scale;
-      canvas.height = built.height * scale;
-      var ctx = canvas.getContext('2d');
-      ctx.scale(scale, scale);
-      ctx.drawImage(img, 0, 0);
+      try {
+        var maxSide = Math.max(built.width, built.height, 1);
+        var scale = Math.min(2, 4096 / maxSide);
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(built.width * scale));
+        canvas.height = Math.max(1, Math.round(built.height * scale));
+        var ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function (pngBlob) {
+          if (!pngBlob) {
+            showToast(tr('toastExportErr'));
+            return;
+          }
+          triggerDownload('network-graph.png', pngBlob, 'image/png');
+          showToast(tr('toastExported') + ' (PNG)');
+        }, 'image/png');
+      } catch (_) {
+        URL.revokeObjectURL(url);
+        showToast(tr('toastExportErr'));
+      }
+    };
+    img.onerror = function () {
       URL.revokeObjectURL(url);
-      canvas.toBlob(function (pngBlob) {
-        triggerDownload('network-graph.png', pngBlob, 'image/png');
-        showToast(tr('toastExported') + ' (PNG)');
-      }, 'image/png');
+      showToast(tr('toastExportErr'));
     };
     img.src = url;
   }
@@ -1558,8 +2253,8 @@
 
       '<div class="io-card">' +
         '<div class="io-card-top">' +
-          '<div class="io-fmt">Image · PNG / SVG（凡例・タイトル付き）</div>' +
-          '<div class="io-compat">Week 12 宿題提出（図1枚＋点と線の意味明記）やスライド貼り付けにそのまま使えます。凡例は下部「詳細」から編集できます。</div>' +
+          '<div class="io-fmt">' + escHtml(tr('imgFmtTitle')) + '</div>' +
+          '<div class="io-compat">' + escHtml(tr('imgFmtDesc')) + '</div>' +
         '</div>' +
         '<div class="io-btn-row">' +
           '<button type="button" class="io-btn is-green" id="exp-png">↓ ' + escHtml(tr('dlPng')) + '</button>' +
@@ -1615,7 +2310,7 @@
       '<div class="io-card">' +
         '<div class="io-card-top">' +
           '<div class="io-fmt">' + escHtml(tr('loadClassSamples')) + '</div>' +
-          '<div class="io-compat">yohman/26-2-Dataviz Week 12 Activity 1 の配布ファイルから実ファイル読込を試せます。</div>' +
+          '<div class="io-compat">' + escHtml(tr('sampleFilesDesc')) + '</div>' +
         '</div>' +
         '<div class="io-btn-row">' +
           '<button type="button" class="io-btn is-accent" id="imp-sample-gexf">' + escHtml(tr('loadMentionsGexf')) + '</button>' +
@@ -1637,7 +2332,7 @@
 
     document.getElementById('imp-sample-gexf').addEventListener('click', function () {
       fetch('samples/week12-mentions.gexf')
-        .then(function (r) { return r.text(); })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then(function (txt) {
           applyImportedFiles([{ name: 'week12-mentions.gexf', text: txt }]);
           closeModal();
@@ -1647,8 +2342,8 @@
 
     document.getElementById('imp-sample-csv').addEventListener('click', function () {
       Promise.all([
-        fetch('samples/week12-nodes.csv').then(function (r) { return r.text(); }),
-        fetch('samples/week12-edges.csv').then(function (r) { return r.text(); })
+        fetch('samples/week12-nodes.csv').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }),
+        fetch('samples/week12-edges.csv').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       ]).then(function (arr) {
         applyImportedFiles([
           { name: 'week12-nodes.csv', text: arr[0] },
@@ -1670,22 +2365,26 @@
 
   function applyImportedFiles(items) {
     try {
-      var res = IO.parseFiles(items, state.graph);
+      var res = IO.parseFiles(items);
       if (!res || !res.graph) return;
-      state.presetId = null;
-      state.graph = res.graph;
-      state.selectedNodeId = null;
-      state.selectedEdgeId = null;
-      state.connectSourceId = null;
+      cancelLayoutAnim();
+      resetTransientSelection();
+      var g = res.graph;
+      var firstName = items[0] && items[0].name ? items[0].name.replace(/\.[^.]+$/, '') : '';
+      if (firstName && (!g.title || g.title.en === 'Imported Network')) {
+        g.title = { ja: firstName, en: firstName };
+      }
+      state.graph = g;
       state.layout = 'force';
       document.querySelectorAll('[data-layout]').forEach(function (b) {
         b.classList.toggle('is-active', b.getAttribute('data-layout') === 'force');
       });
       legendNodeInput.value = pickBi(state.graph.legend.node);
       legendEdgeInput.value = pickBi(state.graph.legend.edge);
-      renderPresetMenu();
-      var hasPos = state.graph.nodes.some(function (n) { return isFinite(n.x) && isFinite(n.y); });
+      var hasPos = state.graph.nodes.some(function (n) { return IO.isNum(n.x) && IO.isNum(n.y); });
+      registerCurrentAsUserGraph(state.graph.title);
       rebuildGraphRender({ normalizeCoords: hasPos, preservePositions: hasPos, fit: true });
+      saveCurrentWorkspace({ immediate: true });
       showToast(tr('toastLoaded') + ' (' + res.format.toUpperCase() + ' · ' + state.graph.nodes.length + ' nodes)');
     } catch (err) {
       showToast('Parse error: ' + err.message);
@@ -1697,14 +2396,18 @@
      ======================================================================== */
 
   function loadPreset(id) {
+    if (id === 'blank') {
+      createBlankUserGraph();
+      return;
+    }
+    cancelLayoutAnim();
+    resetTransientSelection();
+    state.userGraphId = null;
     state.presetId = id;
     var p = Presets.clone(id);
     state.graph = p;
     state.sizeBy = p.sizeBy || 'degree';
     sizeSelect.value = state.sizeBy;
-    state.selectedNodeId = null;
-    state.selectedEdgeId = null;
-    state.connectSourceId = null;
     state.layout = 'force';
     document.querySelectorAll('[data-layout]').forEach(function (b) {
       b.classList.toggle('is-active', b.getAttribute('data-layout') === 'force');
@@ -1713,6 +2416,7 @@
     p.nodes.forEach(function (n) { state.enteringNodeIds.add(n.id); });
     legendNodeInput.value = pickBi(p.legend.node);
     legendEdgeInput.value = pickBi(p.legend.edge);
+    persistWorkspacesNow();
     renderPresetMenu();
     rebuildGraphRender({ normalizeCoords: true, preservePositions: true, fit: true });
   }
@@ -1761,7 +2465,7 @@
   }
 
   function escXml(s) {
-    return escAttr(s).replace(/'/g, '&apos;');
+    return escAttr(String(s == null ? '' : s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')).replace(/'/g, '&apos;');
   }
 
   /* ========================================================================
@@ -1774,14 +2478,25 @@
       togglePresetMenu();
     });
 
+    btnRenameGraph.addEventListener('mousedown', function (e) {
+      if (presetPillShell.classList.contains('is-renaming')) {
+        e.preventDefault();
+      }
+    });
+
     btnRenameGraph.addEventListener('click', function (e) {
       e.stopPropagation();
-      startRenameGraph();
+      if (presetPillShell.classList.contains('is-renaming')) {
+        commitRenameGraph(true);
+      } else {
+        startRenameGraph();
+      }
     });
 
     presetRenameInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); commitRenameGraph(true); }
-      else if (e.key === 'Escape') { e.preventDefault(); commitRenameGraph(false); }
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); commitRenameGraph(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commitRenameGraph(false); }
     });
 
     presetRenameInput.addEventListener('blur', function () {
@@ -1791,8 +2506,7 @@
     btnNewCanvas.addEventListener('click', function (e) {
       e.stopPropagation();
       togglePresetMenu(false);
-      loadPreset('blank');
-      showToast(tr('toastNewCanvas'));
+      createBlankUserGraph();
     });
 
     btnSettings.addEventListener('click', function (e) {
@@ -1815,8 +2529,36 @@
 
     document.querySelectorAll('[data-dir]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        state.graph.directed = btn.getAttribute('data-dir') === 'directed';
-        rebuildGraphRender({ preservePositions: true });
+        var nextDir = btn.getAttribute('data-dir') === 'directed';
+        if (state.graph.directed === nextDir) return;
+        state.graph.directed = nextDir;
+        /* When switching Directed -> Undirected, merge reciprocal pairs to avoid stacked duplicate edges */
+        if (!nextDir) {
+          var beforeLen = state.graph.edges.length;
+          var seenPair = new Map();
+          var merged = [];
+          state.graph.edges.forEach(function (e) {
+            var s = IO.endpointId(e.source);
+            var t = IO.endpointId(e.target);
+            if (!s || !t || s === t) return;
+            var key = JSON.stringify(s < t ? [s, t] : [t, s]);
+            var w = IO.isNum(e.weight) && Number(e.weight) > 0 ? Number(e.weight) : 1;
+            if (seenPair.has(key)) {
+              var prev = seenPair.get(key);
+              prev.weight = Math.round(((Number(prev.weight) || 1) + w) * 100) / 100;
+              if (!prev.label && e.label) prev.label = e.label;
+              if (state.selectedEdgeId === e.id) state.selectedEdgeId = prev.id;
+            } else {
+              seenPair.set(key, e);
+              merged.push(e);
+            }
+          });
+          state.graph.edges = merged;
+          if (merged.length < beforeLen) {
+            showToast(tr('toastUndirMerged'));
+          }
+        }
+        rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
       });
     });
 
@@ -1829,15 +2571,21 @@
 
     sizeSelect.addEventListener('change', function () {
       state.sizeBy = sizeSelect.value;
-      rebuildGraphRender({ preservePositions: true });
+      rebuildGraphRender({ preservePositions: true, save: true });
     });
 
     legendNodeInput.addEventListener('input', function () {
-      if (state.graph && state.graph.legend) state.graph.legend.node[state.lang] = legendNodeInput.value;
+      if (state.graph && state.graph.legend) {
+        state.graph.legend.node[state.lang] = legendNodeInput.value;
+        saveCurrentWorkspace({ forkSample: true });
+      }
     });
 
     legendEdgeInput.addEventListener('input', function () {
-      if (state.graph && state.graph.legend) state.graph.legend.edge[state.lang] = legendEdgeInput.value;
+      if (state.graph && state.graph.legend) {
+        state.graph.legend.edge[state.lang] = legendEdgeInput.value;
+        saveCurrentWorkspace({ forkSample: true });
+      }
     });
 
     document.querySelectorAll('.dd-tab').forEach(function (tab) {
@@ -1852,11 +2600,31 @@
       if (state.drawerTab === 'nodes') {
         addNodeAt(sz.cx + (Math.random() - 0.5) * 140, sz.cy + (Math.random() - 0.5) * 120);
       } else if (state.drawerTab === 'edges') {
-        if (state.graph.nodes.length < 2) {
-          addNodeAt(sz.cx - 80, sz.cy);
-          addNodeAt(sz.cx + 80, sz.cy);
+        while (state.graph.nodes.length < 2) {
+          var offset = state.graph.nodes.length === 0 ? -80 : 80;
+          addNodeAt(sz.cx + offset, sz.cy);
         }
-        connectNodes(state.graph.nodes[0].id, state.graph.nodes[state.graph.nodes.length - 1].id);
+        /* Find first unconnected pair before falling back to incrementing an existing edge */
+        var existingPairs = new Set();
+        state.graph.edges.forEach(function (e) {
+          var s = IO.endpointId(e.source);
+          var t = IO.endpointId(e.target);
+          existingPairs.add(JSON.stringify([s, t]));
+          if (!state.graph.directed) existingPairs.add(JSON.stringify([t, s]));
+        });
+        var pickS = null, pickT = null;
+        for (var i = 0; i < state.graph.nodes.length && !pickS; i++) {
+          for (var j = i + 1; j < state.graph.nodes.length && !pickS; j++) {
+            var a = state.graph.nodes[i].id;
+            var b = state.graph.nodes[j].id;
+            if (!existingPairs.has(JSON.stringify([a, b]))) {
+              pickS = a; pickT = b;
+            } else if (state.graph.directed && !existingPairs.has(JSON.stringify([b, a]))) {
+              pickS = b; pickT = a;
+            }
+          }
+        }
+        connectNodes(pickS || state.graph.nodes[0].id, pickT || state.graph.nodes[state.graph.nodes.length - 1].id);
       }
     });
 
@@ -1865,6 +2633,7 @@
 
     var dragDepth = 0;
     window.addEventListener('dragenter', function (e) {
+      if (global.WorkshopSlides && global.WorkshopSlides.isOpen()) return;
       if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
         e.preventDefault();
         dragDepth++;
@@ -1872,6 +2641,7 @@
       }
     });
     window.addEventListener('dragover', function (e) {
+      if (global.WorkshopSlides && global.WorkshopSlides.isOpen()) return;
       if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
     });
     window.addEventListener('dragleave', function () {
@@ -1881,24 +2651,50 @@
     window.addEventListener('drop', function (e) {
       dragDepth = 0;
       dropOverlay.classList.remove('is-active');
+      if (global.WorkshopSlides && global.WorkshopSlides.isOpen()) return;
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
         e.preventDefault();
+        closeModal();
         importFileList(e.dataTransfer.files);
       }
     });
 
     document.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
       if (global.WorkshopSlides && global.WorkshopSlides.isOpen()) return;
       if (modalBackdrop.classList.contains('is-open')) {
         if (e.key === 'Escape') closeModal();
         return;
       }
+
+      var tag = e.target && e.target.tagName;
+      var inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
       if (e.key === 'Escape') {
+        if (inField) {
+          if (e.target.blur) e.target.blur();
+          return;
+        }
+        if (state.connectSourceId) {
+          state.connectSourceId = null;
+          tempLayer.selectAll('*').remove();
+          syncVisualStates();
+          renderDock();
+          return;
+        }
         if (state.presetMenuOpen || state.settingsOpen) { closePopovers(); return; }
         if (state.drawerOpen) { toggleDrawer(false); return; }
+        if (state.selectedNodeId || state.selectedEdgeId) {
+          state.selectedNodeId = null;
+          state.selectedEdgeId = null;
+          syncVisualStates();
+          renderDock();
+          renderDrawerTable();
+        }
+        return;
       }
-      var tag = e.target && e.target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (inField) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.key === 'v' || e.key === 'V') setMode('select');
@@ -1925,11 +2721,30 @@
   function boot() {
     initSVG();
     bindEvents();
-    loadPreset('mentions');
-    applyLanguage();
+
+    var stored = loadWorkspacesFromStorage();
+    state.userGraphs = stored.userGraphs;
+
     var params = new URLSearchParams(global.location.search || '');
     var qPreset = params.get('preset');
-    if (qPreset && Presets.PRESETS[qPreset]) loadPreset(qPreset);
+
+    if (qPreset && Presets.PRESETS[qPreset]) {
+      loadPreset(qPreset);
+    } else if (stored.activeId && stored.activeId.indexOf('user:') === 0) {
+      var uid = stored.activeId.slice(5);
+      if (state.userGraphs.some(function (w) { return w.id === uid; })) {
+        loadUserGraph(uid);
+      } else {
+        loadPreset('mentions');
+      }
+    } else if (stored.activeId && stored.activeId.indexOf('preset:') === 0) {
+      var pid = stored.activeId.slice(7);
+      loadPreset(Presets.PRESETS[pid] ? pid : 'mentions');
+    } else {
+      loadPreset('mentions');
+    }
+
+    applyLanguage();
     if (params.get('lang') === 'en') toggleLang();
     if (params.get('drawer') === '1') toggleDrawer(true);
     if (params.get('settings') === '1') toggleSettings(true);
@@ -1938,6 +2753,8 @@
 
   global.NetGraphApp = {
     loadPreset: loadPreset,
+    loadUserGraph: loadUserGraph,
+    createBlankUserGraph: createBlankUserGraph,
     getLang: function () { return state.lang; },
     toggleLang: toggleLang,
     onLangChange: function (fn) { state.langListeners.push(fn); },

@@ -94,6 +94,10 @@ button, input, select, textarea {
   z-index: 42;
 }
 
+.preset-floating.is-menu-open {
+  z-index: 52;
+}
+
 .preset-bar-row {
   display: inline-flex;
   align-items: center;
@@ -232,7 +236,10 @@ button, input, select, textarea {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  width: 300px;
+  width: 312px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   border-radius: 18px;
   border: 1.5px solid var(--rule);
@@ -243,16 +250,76 @@ button, input, select, textarea {
   flex-direction: column;
   gap: 3px;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transform: translateY(-8px) scale(.97);
   transform-origin: top left;
-  transition: opacity 200ms var(--ease), transform 240ms var(--ease);
+  transition: opacity 200ms var(--ease), transform 240ms var(--ease), visibility 0s linear 220ms;
 }
 
 .preset-menu.is-open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   transform: translateY(0) scale(1);
+  transition: opacity 200ms var(--ease), transform 240ms var(--ease), visibility 0s linear 0s;
+}
+
+.pm-sec-label {
+  padding: 4px 10px 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.pm-user-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pm-user-row .pm-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.pm-del-btn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.pm-del-btn:hover {
+  background: var(--t-coral-bg);
+  color: var(--t-coral-ink);
+}
+
+.pm-saved-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+.pm-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .pm-item {
@@ -522,6 +589,21 @@ button, input, select, textarea {
   flex-direction: column;
   align-items: center;
   pointer-events: none;
+  transition: left 280ms var(--ease);
+}
+
+.app-shell.is-drawer-open .wb-dock-wrap,
+.app-shell.is-drawer-open .selection-dock {
+  left: calc(50% - 178px);
+}
+
+.app-shell.is-settings-open .wb-dock-wrap {
+  z-index: 52;
+}
+
+.app-shell.is-settings-open .selection-dock {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .wb-dock {
@@ -598,6 +680,8 @@ button, input, select, textarea {
   bottom: calc(100% + 12px);
   right: 0;
   width: 340px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
   padding: 16px;
   border-radius: 18px;
   border: 1.5px solid var(--rule);
@@ -608,15 +692,18 @@ button, input, select, textarea {
   flex-direction: column;
   gap: 12px;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(10px) scale(.96);
   transform-origin: bottom right;
-  transition: opacity 200ms var(--ease), transform 240ms var(--ease);
+  transition: opacity 200ms var(--ease), transform 240ms var(--ease), visibility 0s linear 220ms;
 }
 
 .settings-popover.is-open {
   pointer-events: auto;
   opacity: 1;
+  visibility: visible;
   transform: translateY(0) scale(1);
+  transition: opacity 200ms var(--ease), transform 240ms var(--ease), visibility 0s linear 0s;
 }
 
 .sp-head {
@@ -733,17 +820,23 @@ button, input, select, textarea {
   bottom: 92px;
   transform: translateX(-50%);
   z-index: 43;
-  max-width: calc(100vw - 40px);
+  max-width: calc(100vw - 24px);
   pointer-events: none;
+  transition: left 280ms var(--ease), opacity 180ms ease;
+}
+
+.app-shell.is-drawer-open .selection-dock {
+  max-width: calc(100vw - 388px);
 }
 
 .dock-inner {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
-  padding: 8px 12px;
+  justify-content: center;
+  padding: 7px 10px;
   background: rgba(251, 250, 247, .97);
   backdrop-filter: blur(12px);
   border: 1.5px solid var(--rule);
@@ -880,9 +973,16 @@ button, input, select, textarea {
 
 .g-edge-line {
   fill: none;
-  stroke: #9c9a8e;
-  stroke-linecap: round;
+  stroke: #8f8d81;
+  stroke-linecap: butt;
   transition: stroke 180ms ease, stroke-opacity 200ms ease, stroke-width 200ms var(--ease);
+  cursor: pointer;
+}
+
+.g-edge-arrow {
+  fill: #8f8d81;
+  stroke: none;
+  transition: fill 180ms ease, opacity 200ms ease;
   cursor: pointer;
 }
 
@@ -894,9 +994,13 @@ button, input, select, textarea {
 }
 
 .g-edge.is-selected .g-edge-line { stroke: var(--coral); stroke-opacity: 1; }
+.g-edge.is-selected .g-edge-arrow { fill: var(--coral); opacity: 1; }
 .g-edge.is-highlight .g-edge-line { stroke: var(--blue); stroke-opacity: .95; }
+.g-edge.is-highlight .g-edge-arrow { fill: var(--blue); opacity: .95; }
 .g-edge.is-dim .g-edge-line { stroke-opacity: .16; }
+.g-edge.is-dim .g-edge-arrow { opacity: .16; }
 .g-edge.is-muted .g-edge-line { stroke-dasharray: 5 5; stroke-opacity: .22; }
+.g-edge.is-muted .g-edge-arrow { opacity: .22; }
 
 .g-edge-weight {
   font-family: var(--font-mono);
@@ -1000,15 +1104,53 @@ button, input, select, textarea {
   stroke: var(--blue);
   stroke-width: 2.5;
   stroke-dasharray: 6 5;
-  stroke-linecap: round;
+  stroke-linecap: butt;
   pointer-events: none;
 }
 
+.temp-arrow {
+  fill: var(--blue);
+  pointer-events: none;
+}
+
+/* Subtle empty canvas hint */
+.empty-canvas-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 240ms var(--ease), visibility 0s linear 240ms;
+}
+
+.empty-canvas-hint.is-show {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 240ms var(--ease), visibility 0s linear 0s;
+}
+
+.ech-card {
+  max-width: min(440px, 86vw);
+  text-align: center;
+  padding: 20px 26px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--rule);
+  background: rgba(251, 250, 247, .82);
+  backdrop-filter: blur(6px);
+}
+
+.ech-title { font-size: 16px; font-weight: 800; color: var(--ink); }
+.ech-sub { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--sub); line-height: 1.55; }
+
 /* Drop overlay */
 .drop-overlay {
-  position: absolute;
+  position: fixed;
   inset: 14px;
-  z-index: 60;
+  z-index: 90;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1017,12 +1159,19 @@ button, input, select, textarea {
   background: rgba(220, 230, 249, .86);
   backdrop-filter: blur(6px);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transform: scale(.98);
-  transition: opacity 200ms var(--ease), transform 220ms var(--ease);
+  transition: opacity 200ms var(--ease), transform 220ms var(--ease), visibility 0s linear 220ms;
 }
 
-.drop-overlay.is-active { opacity: 1; pointer-events: auto; transform: scale(1); }
+.drop-overlay.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+  transform: scale(1);
+  transition: opacity 200ms var(--ease), transform 220ms var(--ease), visibility 0s linear 0s;
+}
 
 .drop-card {
   text-align: center;
@@ -1057,14 +1206,17 @@ button, input, select, textarea {
   overflow: hidden;
   transform: translateX(380px);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: transform 300ms var(--ease), opacity 220ms ease;
+  transition: transform 300ms var(--ease), opacity 220ms ease, visibility 0s linear 300ms;
 }
 
 .data-drawer.is-open {
   transform: translateX(0);
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition: transform 300ms var(--ease), opacity 220ms ease, visibility 0s linear 0s;
 }
 
 .dd-head {
@@ -1206,8 +1358,16 @@ button, input, select, textarea {
 .row-edge-pair {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12.5px;
   font-weight: 700;
+}
+
+.row-edge-node {
+  min-width: 0;
+  flex: 0 1 auto;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1215,7 +1375,7 @@ button, input, select, textarea {
 
 .row-edge-arrow {
   color: var(--blue);
-  margin: 0 5px;
+  flex-shrink: 0;
   font-weight: 800;
 }
 
@@ -1358,11 +1518,17 @@ button, input, select, textarea {
   background: rgba(26, 27, 24, .36);
   backdrop-filter: blur(5px);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 220ms var(--ease);
+  transition: opacity 220ms var(--ease), visibility 0s linear 220ms;
 }
 
-.modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
+.modal-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 220ms var(--ease), visibility 0s linear 0s;
+}
 
 .modal-card {
   width: min(640px, 95vw);
@@ -1433,13 +1599,15 @@ button, input, select, textarea {
 .io-btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .io-btn {
-  height: 32px;
-  padding: 0 12px;
+  min-height: 32px;
+  padding: 6px 12px;
   border: 1px solid var(--rule);
   border-radius: 9px;
   background: var(--surface);
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -1478,6 +1646,10 @@ button, input, select, textarea {
   top: 22px;
   transform: translate(-50%, -14px);
   z-index: 120;
+  max-width: calc(100vw - 24px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   padding: 9px 18px;
   border-radius: 999px;
   background: var(--ink);
@@ -1491,6 +1663,21 @@ button, input, select, textarea {
 }
 
 .toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+.toast.is-show.is-action { pointer-events: auto; }
+
+.toast-undo {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toast-undo:hover { background: rgba(255, 255, 255, .32); }
 
 /* ==========================================================================
    FULLSCREEN 1920x1080 PRESENTATION OVERLAY (Cardless cp-20 Editorial Style)
@@ -1594,11 +1781,10 @@ button, input, select, textarea {
 }
 
 .hl {
-  display: inline;
+  display: inline-block;
   padding: .04em .22em;
   border-radius: 14px;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  white-space: nowrap;
 }
 
 .hl-b { background: var(--t-blue-bg); color: var(--t-blue-ink); }
@@ -2117,11 +2303,17 @@ button, input, select, textarea {
   background: rgba(26, 27, 24, .45);
   backdrop-filter: blur(6px);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 200ms ease;
+  transition: opacity 200ms ease, visibility 0s linear 200ms;
 }
 
-.slide-ov.is-open { opacity: 1; pointer-events: auto; }
+.slide-ov.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 200ms ease, visibility 0s linear 0s;
+}
 
 .slide-ov-inner {
   width: min(980px, 92vw);
@@ -2171,7 +2363,7 @@ button, input, select, textarea {
 .ov-num { font-family: var(--font-mono); font-size: 12px; font-weight: 700; opacity: .7; }
 .ov-name { font-size: 14px; font-weight: 800; line-height: 1.35; }
 
-/* Responsive tweak for smaller laptops */
+/* Responsive breakpoints: laptops (1280/1024), tablets (768), mobile (390) */
 @media (max-width: 1180px) {
   .slide-trigger {
     width: 152px;
@@ -2181,9 +2373,226 @@ button, input, select, textarea {
     top: 110px;
     width: 152px;
   }
+  .right-rail.is-shifted {
+    transform: translateX(-312px);
+  }
   .data-drawer {
     width: 300px;
     top: 110px;
+    bottom: 92px;
+  }
+  .app-shell.is-drawer-open .wb-dock-wrap,
+  .app-shell.is-drawer-open .selection-dock {
+    left: calc(50% - 156px);
+  }
+  .app-shell.is-drawer-open .selection-dock {
+    max-width: calc(100vw - 332px);
+  }
+}
+
+@media (max-width: 960px) {
+  .right-rail.is-shifted {
+    transform: translateX(40px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .app-shell.is-drawer-open .wb-dock-wrap,
+  .app-shell.is-drawer-open .selection-dock {
+    left: 50%;
+    max-width: calc(100vw - 20px);
+  }
+  .data-drawer {
+    bottom: 92px;
+  }
+  .slide-ov-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .preset-floating {
+    top: 10px;
+    left: 10px;
+    right: 116px;
+  }
+  .preset-bar-row {
+    width: 100%;
+    gap: 6px;
+  }
+  .preset-pill-shell {
+    flex: 1;
+    min-width: 0;
+    padding: 4px;
+    border-radius: 14px;
+  }
+  .preset-pill-btn {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 6px;
+    gap: 6px;
+  }
+  .preset-pill-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .preset-pill-title {
+    font-size: 13px;
+    max-width: 100%;
+  }
+  .preset-rename-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .new-canvas-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    flex-shrink: 0;
+  }
+  .preset-menu {
+    width: min(320px, calc(100vw - 20px));
+    max-height: calc(100vh - 140px);
+  }
+  .slide-trigger {
+    top: 10px;
+    right: 10px;
+    width: 96px;
+    height: 54px;
+    border-radius: 12px;
+  }
+  .st-play-pill {
+    right: 4px;
+    bottom: 4px;
+    padding: 2px 6px;
+    font-size: 9px;
+  }
+  .right-rail {
+    top: 74px;
+    right: 10px;
+    width: auto;
+    padding: 5px;
+    border-radius: 14px;
+  }
+  .rail-btn {
+    width: 38px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+  .rail-btn span[data-i18n],
+  .rail-count {
+    display: none;
+  }
+  .rail-btn.is-compact {
+    width: 38px;
+  }
+  .rail-mono {
+    font-size: 9.5px;
+  }
+  .data-drawer {
+    top: 72px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    bottom: 78px;
+  }
+  .wb-dock-wrap {
+    bottom: 10px;
+    max-width: calc(100vw - 16px);
+  }
+  .wb-dock {
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 3px;
+    padding: 5px 6px;
+    border-radius: 16px;
+  }
+  .wb-dock::-webkit-scrollbar { display: none; }
+  .wb-btn {
+    min-width: 40px;
+    height: 42px;
+    padding: 3px 5px;
+    gap: 1px;
+  }
+  .wb-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+  .wb-btn span {
+    font-size: 9.5px;
+  }
+  .wb-btn.wb-icon-only {
+    min-width: 36px;
+  }
+  .wb-sep {
+    height: 22px;
+    margin: 0 1px;
+  }
+  .settings-popover {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 70px;
+    width: auto;
+    max-height: calc(100vh - 100px);
+    transform-origin: bottom center;
+  }
+  .selection-dock {
+    bottom: 68px;
+    max-width: calc(100vw - 16px);
+  }
+  .dock-inner {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .dock-input { width: 104px; }
+  .dock-input.is-sm { width: 76px; }
+  .io-grid {
+    grid-template-columns: 1fr;
+  }
+  .modal-card {
+    max-height: 88vh;
+  }
+  .modal-head {
+    padding: 14px 16px;
+  }
+  .modal-body {
+    padding: 14px 16px 18px;
+  }
+  #slide-hud {
+    left: 8px;
+    right: 8px;
+    bottom: 10px;
+    justify-content: center;
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #slide-hud::-webkit-scrollbar { display: none; }
+  #slide-hud kbd,
+  #sh-fs {
+    display: none;
+  }
+  .sh-btn, .sh-counter {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  .slide-ov-inner {
+    width: 94vw;
+    padding: 16px;
+  }
+  .slide-ov-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ov-tile {
+    padding: 12px;
+  }
+  .ov-name {
+    font-size: 12.5px;
   }
 }
 

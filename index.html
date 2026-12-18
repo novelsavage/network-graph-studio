@@ -54,22 +54,22 @@
       </div>
 
       <!-- Animated Preset Popover Menu -->
-      <div id="preset-menu" class="preset-menu" role="listbox" aria-hidden="true"></div>
+      <div id="preset-menu" class="preset-menu" role="listbox" aria-hidden="true" inert></div>
     </div>
 
     <!-- Top-Right: Live-Rendered Slide 01 Thumbnail & Play Trigger -->
-    <button type="button" id="slide-trigger" class="slide-trigger" aria-label="スライドを再生 (P)" title="ワークショップスライドを再生 (P)">
+    <div role="button" tabindex="0" id="slide-trigger" class="slide-trigger" aria-label="スライドを再生 (P)" title="ワークショップスライドを再生 (P)">
       <div class="st-thumb" id="st-thumb" aria-hidden="true">
-        <div class="st-live-stage" id="st-live-stage"></div>
+        <div class="st-live-stage" id="st-live-stage" inert></div>
         <span class="st-play-pill">
           <span class="st-play-tri">▶</span>
           <span id="st-play-label">再生 · 8</span>
         </span>
       </div>
-    </button>
+    </div>
 
     <!-- Right Floating Rail: Upload / Download / Data Table Toggle / Language -->
-    <nav class="right-rail" aria-label="Data actions">
+    <nav class="right-rail" id="right-rail" aria-label="Data actions">
       <button type="button" id="btn-import" class="rail-btn" title="ファイルをアップロード (GEXF / GraphML / CSV / JSON)">
         <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M11 14.5 V4.5"/>
@@ -109,6 +109,14 @@
     <main class="stage-wrap" id="canvas-wrap">
       <svg id="graph-svg" class="graph-svg" role="application" aria-label="Interactive network graph canvas"></svg>
 
+      <!-- Subtle Empty Canvas Onboarding Hint -->
+      <div id="empty-canvas-hint" class="empty-canvas-hint" aria-hidden="true">
+        <div class="ech-card">
+          <div class="ech-title" data-i18n="emptyTitle">空のキャンバスです</div>
+          <div class="ech-sub" data-i18n="emptySub">ダブルクリックまたは下の「点追加」でノードを作成・ファイルをドロップして読み込み</div>
+        </div>
+      </div>
+
       <!-- Drag-and-drop full-canvas overlay -->
       <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
         <div class="drop-card">
@@ -122,9 +130,9 @@
       <div id="selection-dock" class="selection-dock" aria-live="polite"></div>
 
       <!-- Bottom-Center: Discord Whiteboard-style Floating Tool & View Dock -->
-      <div class="wb-dock-wrap">
+      <div class="wb-dock-wrap" id="wb-dock-wrap">
         <!-- Settings Popover (Directed/Undirected, Size Mapping, Legend, Stats) -->
-        <div id="settings-popover" class="settings-popover" aria-hidden="true" role="dialog" aria-label="詳細設定">
+        <div id="settings-popover" class="settings-popover" aria-hidden="true" inert role="dialog" aria-label="詳細設定">
           <div class="sp-head">
             <span class="sp-title" data-i18n="settingsTitle">詳細設定</span>
             <span class="sp-stats" id="sp-stats">点 5 · 線 5 · 密度 25% · 島 1</span>
@@ -263,7 +271,7 @@
       </div>
 
       <!-- Right Slide-over Data Table Sheet (Opened/Closed right from the Right Rail) -->
-      <aside id="data-drawer" class="data-drawer" aria-hidden="true" aria-label="Data table inspector">
+      <aside id="data-drawer" class="data-drawer" aria-hidden="true" inert aria-label="Data table inspector">
         <div class="dd-head">
           <div class="dd-head-meta">
             <strong class="dd-head-title" data-i18n="tableTitle">データ表（グラフと同期）</strong>
@@ -297,7 +305,7 @@
   <!-- ======================================================================
        UPLOAD / DOWNLOAD MODAL
        ====================================================================== -->
-  <div id="modal-backdrop" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+  <div id="modal-backdrop" class="modal-backdrop" aria-hidden="true" inert role="dialog" aria-modal="true">
     <div class="modal-card" id="modal-card">
       <div class="modal-head">
         <h2 id="modal-title" class="modal-title"></h2>
@@ -315,7 +323,7 @@
   <!-- ======================================================================
        FULLSCREEN 1920x1080 PRESENTATION SLIDE OVERLAY (FLIP from Top-Right)
        ====================================================================== -->
-  <div id="slide-overlay" class="slide-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Workshop Presentation">
+  <div id="slide-overlay" class="slide-overlay" tabindex="-1" aria-hidden="true" inert role="dialog" aria-modal="true" aria-label="Workshop Presentation">
     <div id="slide-vp">
       <main id="slide-stage"></main>
     </div>
@@ -338,7 +346,7 @@
     </nav>
 
     <!-- Slide Overview Grid Modal -->
-    <div id="slide-ov" class="slide-ov" aria-hidden="true">
+    <div id="slide-ov" class="slide-ov" aria-hidden="true" inert>
       <div class="slide-ov-inner">
         <div class="slide-ov-head">
           <h3 id="slide-ov-title">全8フレーム一覧</h3>

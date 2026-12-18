@@ -65,8 +65,20 @@
     return '#' + clamp(r) + clamp(g) + clamp(b);
   }
 
+  function isNum(val) {
+    if (val === null || val === undefined || val === '' || typeof val === 'boolean') return false;
+    return Number.isFinite(Number(val));
+  }
+
+  function sanitizeColor(val, fallback) {
+    var s = String(val || '').trim();
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) return s;
+    return fallback || '#2b62a0';
+  }
+
   function escapeXml(val) {
     return String(val == null ? '' : val)
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -82,23 +94,56 @@
     return s;
   }
 
+  function endpointId(ref) {
+    if (ref == null) return '';
+    if (typeof ref === 'object') return ref.id != null ? String(ref.id) : '';
+    return String(ref);
+  }
+
+  function edgeEndpoints(e) {
+    if (!e) return ['', ''];
+    return [endpointId(e.source), endpointId(e.target)];
+  }
+
+  function dedupeActiveEdges(edges, directed) {
+    var out = [];
+    var seen = new Map();
+    edges.forEach(function (e, idx) {
+      var pair = edgeEndpoints(e);
+      var s = pair[0], t = pair[1];
+      if (!s || !t || s === t) return;
+      var w = isNum(e.weight) && Number(e.weight) > 0 ? Number(e.weight) : 1;
+      var key = directed ? JSON.stringify([s, t]) : JSON.stringify(s < t ? [s, t] : [t, s]);
+      if (seen.has(key)) {
+        var prev = seen.get(key);
+        prev.weight = Math.round((prev.weight + w) * 100) / 100;
+        if (!prev.label && e.label) prev.label = String(e.label);
+      } else {
+        var copy = {
+          id: e.id != null ? String(e.id) : ('e' + idx),
+          source: s,
+          target: t,
+          weight: w,
+          label: String(e.label || '')
+        };
+        seen.set(key, copy);
+        out.push(copy);
+      }
+    });
+    return out;
+  }
+
   function getActiveSubgraph(graph, includeMuted) {
     var nodes = (graph.nodes || []).filter(function (n) {
       return includeMuted || !n.muted;
     });
     var idSet = new Set(nodes.map(function (n) { return String(n.id); }));
-    var edges = (graph.edges || []).filter(function (e) {
-      var s = String(typeof e.source === 'object' ? e.source.id : e.source);
-      var t = String(typeof e.target === 'object' ? e.target.id : e.target);
-      return idSet.has(s) && idSet.has(t);
+    var rawEdges = (graph.edges || []).filter(function (e) {
+      var p = edgeEndpoints(e);
+      return p[0] && p[1] && idSet.has(p[0]) && idSet.has(p[1]);
     });
+    var edges = dedupeActiveEdges(rawEdges, Boolean(graph.directed));
     return { nodes: nodes, edges: edges };
-  }
-
-  function edgeEndpoints(e) {
-    var s = String(typeof e.source === 'object' ? e.source.id : e.source);
-    var t = String(typeof e.target === 'object' ? e.target.id : e.target);
-    return [s, t];
   }
 
   /* ========================================================================
@@ -302,10 +347,10 @@
     active.nodes.forEach(function (n) {
       var id = String(n.id);
       var m = metrics.byId.get(id) || { degree: 0 };
-      var x = isFinite(n.x) ? Number(n.x).toFixed(2) : '0';
+      var x = isNum(n.x) ? Number(n.x).toFixed(2) : '0';
       /* Flip Y for Gephi / Gephi Lite mathematical coordinate system (Y-up) */
-      var y = isFinite(n.y) ? (-Number(n.y)).toFixed(2) : '0';
-      var size = isFinite(n.size) ? Number(n.size).toFixed(1) : String(10 + Math.min(24, m.degree * 2.5));
+      var y = isNum(n.y) ? (-Number(n.y)).toFixed(2) : '0';
+      var size = isNum(n.size) ? Number(n.size).toFixed(1) : String(10 + Math.min(24, m.degree * 2.5));
       var rgb = hexToRgb(n.color || groupColor(n.group));
       lines.push(
         '      <node id="' + escapeXml(id) + '" label="' + escapeXml(n.label || id) + '">' +
@@ -362,8 +407,8 @@
 
     active.nodes.forEach(function (n) {
       var id = String(n.id);
-      var x = isFinite(n.x) ? Number(n.x).toFixed(2) : '0';
-      var y = isFinite(n.y) ? Number(n.y).toFixed(2) : '0';
+      var x = isNum(n.x) ? Number(n.x).toFixed(2) : '0';
+      var y = isNum(n.y) ? (-Number(n.y)).toFixed(2) : '0';
       lines.push('    <node id="' + escapeXml(id) + '">');
       lines.push('      <data key="d_label">' + escapeXml(n.label || id) + '</data>');
       if (n.group) lines.push('      <data key="d_group">' + escapeXml(n.group) + '</data>');
@@ -447,10 +492,10 @@
           attributes: {
             label: String(n.label || n.id),
             group: n.group || '',
-            x: isFinite(n.x) ? Number(Number(n.x).toFixed(2)) : 0,
-            y: isFinite(n.y) ? Number((-Number(n.y)).toFixed(2)) : 0,
-            size: isFinite(n.size) ? Number(n.size) : (10 + Math.min(20, m.degree * 2)),
-            color: n.color || groupColor(n.group)
+            x: isNum(n.x) ? Number(Number(n.x).toFixed(2)) : 0,
+            y: isNum(n.y) ? Number((-Number(n.y)).toFixed(2)) : 0,
+            size: isNum(n.size) ? Number(n.size) : (10 + Math.min(20, m.degree * 2)),
+            color: sanitizeColor(n.color, groupColor(n.group))
           }
         };
       }),
@@ -498,8 +543,9 @@
           cell += ch;
         }
       } else {
-        if (ch === '"') {
+        if (ch === '"' && cell.trim() === '') {
           inQuotes = true;
+          cell = '';
         } else if (ch === delim) {
           row.push(cell.trim());
           cell = '';
@@ -669,9 +715,9 @@
           id: String(na.id),
           label: String(na.label || na.id),
           group: grp,
-          color: col || groupColor(grp, ni),
-          x: isFinite(x2) ? x2 : null,
-          y: isFinite(y2) ? y2 : null,
+          color: sanitizeColor(col, groupColor(grp, ni)),
+          x: isNum(x2) ? x2 : null,
+          y: isNum(y2) ? y2 : null,
           muted: false
         });
         ni++;
@@ -730,10 +776,10 @@
           if (kname === 'label' || kname === 'name') label = val || label;
           else if (kname === 'group' || kname === 'category') group = val;
           else if (kname === 'color') color = val;
-          else if (kname === 'x' && isFinite(parseFloat(val))) x = parseFloat(val);
-          else if (kname === 'y' && isFinite(parseFloat(val))) y = parseFloat(val);
+          else if (kname === 'x' && isNum(val)) x = Number(val);
+          else if (kname === 'y' && isNum(val)) y = -Number(val);
         }
-        nodes.push({ id: String(id), label: String(label), group: group, color: color || groupColor(group, i), x: x, y: y, muted: false });
+        nodes.push({ id: String(id), label: String(label), group: group, color: sanitizeColor(color, groupColor(group, i)), x: x, y: y, muted: false });
       }
 
       var edgeEls = doc.getElementsByTagName('edge');
@@ -781,10 +827,10 @@
           if (kn === 'label' || kn === 'name') label2 = v;
           else if (kn === 'group' || kn === 'category') group2 = v;
           else if (kn === 'color') color2 = v;
-          else if (kn === 'x') x2 = parseFloat(v);
-          else if (kn === 'y') y2 = parseFloat(v);
+          else if (kn === 'x' && isNum(v)) x2 = Number(v);
+          else if (kn === 'y' && isNum(v)) y2 = -Number(v);
         }
-        nodes.push({ id: String(na.id), label: String(label2), group: group2, color: color2 || groupColor(group2, ni++), x: isFinite(x2) ? x2 : null, y: isFinite(y2) ? y2 : null, muted: false });
+        nodes.push({ id: String(na.id), label: String(label2), group: group2, color: sanitizeColor(color2, groupColor(group2, ni++)), x: isNum(x2) ? x2 : null, y: isNum(y2) ? y2 : null, muted: false });
       }
       var eRe = /<edge\b([^>]*)(?:\/>|>([\s\S]*?)<\/edge>)/gi, em, ei = 0;
       while ((em = eRe.exec(xmlText)) !== null) {
@@ -811,29 +857,36 @@
     var directed = true;
     var nodes = [];
     var edges = [];
+    var customTitle = null;
 
     /* Case 1: Cytoscape.js JSON ({ elements: { nodes, edges } }) */
     if (obj && obj.elements && (Array.isArray(obj.elements.nodes) || Array.isArray(obj.elements.edges))) {
       (obj.elements.nodes || []).forEach(function (n, idx) {
+        if (!n) return;
         var d = n.data || n;
+        if (d.id == null) return;
         var pos = n.position || {};
         nodes.push({
           id: String(d.id),
           label: String(d.label || d.name || d.id),
           group: String(d.group || d.category || ''),
-          color: d.color || groupColor(d.group, idx),
-          x: isFinite(pos.x) ? pos.x : null,
-          y: isFinite(pos.y) ? pos.y : null,
+          color: sanitizeColor(d.color, groupColor(d.group, idx)),
+          x: isNum(pos.x) ? Number(pos.x) : null,
+          y: isNum(pos.y) ? Number(pos.y) : null,
           muted: false
         });
       });
       (obj.elements.edges || []).forEach(function (e, idx) {
+        if (!e) return;
         var d = e.data || e;
+        var s = endpointId(d.source);
+        var t = endpointId(d.target);
+        if (!s || !t) return;
         edges.push({
           id: String(d.id || ('e' + idx)),
-          source: String(d.source),
-          target: String(d.target),
-          weight: Number(d.weight || d.value) || 1,
+          source: s,
+          target: t,
+          weight: isNum(d.weight) ? Number(d.weight) : (isNum(d.value) ? Number(d.value) : 1),
           label: String(d.label || '')
         });
       });
@@ -841,62 +894,108 @@
     }
 
     /* Case 2: Graphology JSON ({ options, nodes: [{key, attributes}], edges: [{source, target, attributes}] }) */
-    if (obj && Array.isArray(obj.nodes) && obj.nodes.length && obj.nodes[0] && obj.nodes[0].key != null) {
+    var isGraphology = Boolean(
+      obj && Array.isArray(obj.nodes) && (
+        (obj.nodes.length > 0 && obj.nodes[0] && obj.nodes[0].key != null) ||
+        (obj.options && typeof obj.options === 'object' && ('type' in obj.options || 'multi' in obj.options || 'allowSelfLoops' in obj.options))
+      )
+    );
+    if (isGraphology) {
       directed = !(obj.options && obj.options.type === 'undirected');
+      if (obj.attributes && obj.attributes.name) {
+        var nm = String(obj.attributes.name).trim();
+        if (nm) customTitle = { ja: nm, en: nm };
+      }
       obj.nodes.forEach(function (n, idx) {
+        if (!n || n.key == null) return;
         var a = n.attributes || {};
         nodes.push({
           id: String(n.key),
           label: String(a.label || a.name || n.key),
           group: String(a.group || a.category || ''),
-          color: a.color || groupColor(a.group, idx),
-          x: isFinite(a.x) ? Number(a.x) : null,
-          y: isFinite(a.y) ? -Number(a.y) : null,
+          color: sanitizeColor(a.color, groupColor(a.group, idx)),
+          x: isNum(a.x) ? Number(a.x) : null,
+          y: isNum(a.y) ? -Number(a.y) : null,
           muted: false
         });
       });
       (obj.edges || []).forEach(function (e, idx) {
+        if (!e) return;
         var a = e.attributes || {};
+        var s = endpointId(e.source);
+        var t = endpointId(e.target);
+        if (!s || !t) return;
         edges.push({
           id: String(e.key || ('e' + idx)),
-          source: String(e.source),
-          target: String(e.target),
-          weight: Number(a.weight || a.value) || 1,
+          source: s,
+          target: t,
+          weight: isNum(a.weight) ? Number(a.weight) : (isNum(a.value) ? Number(a.value) : 1),
           label: String(a.label || '')
         });
       });
-      return normalizeGraph({ directed: directed, nodes: nodes, edges: edges });
+      return normalizeGraph({ directed: directed, title: customTitle, nodes: nodes, edges: edges });
     }
 
     /* Case 3: D3 / AUDIOGRAPH JSON ({ nodes: [{id, name}], links/edges: [{source, target, weight}] }) */
     if (obj && (Array.isArray(obj.nodes) || Array.isArray(obj.links) || Array.isArray(obj.edges))) {
       if (typeof obj.directed === 'boolean') directed = obj.directed;
-      (obj.nodes || []).forEach(function (n, idx) {
+      if (obj.title) {
+        customTitle = typeof obj.title === 'object' ? obj.title : { ja: String(obj.title), en: String(obj.title) };
+      }
+      var rawNodes = Array.isArray(obj.nodes) ? obj.nodes : [];
+      var hasExplicitId = rawNodes.some(function (n) { return n && n.id != null; });
+      var indexToId = [];
+
+      rawNodes.forEach(function (n, idx) {
+        if (!n || typeof n !== 'object') {
+          indexToId.push(null);
+          return;
+        }
+        var rawId = n.id != null ? n.id : (n.name != null ? n.name : n.label);
+        if (rawId == null || String(rawId).trim() === '') {
+          indexToId.push(null);
+          return;
+        }
+        var idStr = String(rawId);
+        indexToId.push(idStr);
         var grp = n.group || n.category || (Array.isArray(n.genres) && n.genres[0]) || '';
         nodes.push({
-          id: String(n.id != null ? n.id : n.name),
-          label: String(n.label || n.name || n.id),
+          id: idStr,
+          label: String(n.label || n.name || idStr),
           group: String(grp),
-          color: n.color || groupColor(grp, idx),
-          x: isFinite(n.x) ? Number(n.x) : null,
-          y: isFinite(n.y) ? Number(n.y) : null,
-          muted: false
+          color: sanitizeColor(n.color, groupColor(grp, idx)),
+          x: isNum(n.x) ? Number(n.x) : null,
+          y: isNum(n.y) ? Number(n.y) : null,
+          muted: Boolean(n.muted)
         });
       });
+
       var rawEdges = obj.edges || obj.links || [];
       rawEdges.forEach(function (e, idx) {
-        var s = typeof e.source === 'object' ? e.source.id : e.source;
-        var t = typeof e.target === 'object' ? e.target.id : e.target;
+        if (!e || typeof e !== 'object') return;
+        var rawS = e.source && typeof e.source === 'object' ? e.source.id : e.source;
+        var rawT = e.target && typeof e.target === 'object' ? e.target.id : e.target;
+        if (rawS == null || rawT == null) return;
+
+        /* Classic D3 numeric array-index reference support when nodes lack explicit numeric IDs */
+        var s = (!hasExplicitId && typeof rawS === 'number' && Number.isInteger(rawS) && rawS >= 0 && rawS < indexToId.length && indexToId[rawS] != null)
+          ? indexToId[rawS]
+          : String(rawS);
+        var t = (!hasExplicitId && typeof rawT === 'number' && Number.isInteger(rawT) && rawT >= 0 && rawT < indexToId.length && indexToId[rawT] != null)
+          ? indexToId[rawT]
+          : String(rawT);
+        if (!s || !t) return;
+
         var lbl = e.label || (Array.isArray(e.tracks) && e.tracks[0] && e.tracks[0].genre) || '';
         edges.push({
           id: String(e.id || ('e' + idx)),
-          source: String(s),
-          target: String(t),
-          weight: Number(e.weight || e.value) || 1,
+          source: s,
+          target: t,
+          weight: isNum(e.weight) ? Number(e.weight) : (isNum(e.value) ? Number(e.value) : 1),
           label: String(lbl)
         });
       });
-      return normalizeGraph({ directed: directed, nodes: nodes, edges: edges });
+      return normalizeGraph({ directed: directed, title: customTitle, legend: obj.legend, nodes: nodes, edges: edges });
     }
 
     throw new Error('Unrecognized JSON graph format');
@@ -961,6 +1060,7 @@
 
       /* Heuristic: if CSV has Film/Co-star header without Type, default undirected */
       if (!sawType && header.indexOf('film') !== -1) directed = false;
+      if (!edges.length) throw new Error('CSV contains no valid edge rows');
 
       return {
         kind: 'edges',
@@ -988,9 +1088,10 @@
         seenIds.add(nid);
         var nlbl = (nr[lblCol] || nid).trim();
         var ngrp = idxGroup !== -1 ? (nr[idxGroup] || '').trim() : '';
-        var ncol = idxColor !== -1 && /^#[0-9a-f]{3,6}$/i.test(nr[idxColor] || '') ? nr[idxColor] : groupColor(ngrp, nodes.length);
+        var ncol = idxColor !== -1 ? sanitizeColor(nr[idxColor], groupColor(ngrp, nodes.length)) : groupColor(ngrp, nodes.length);
         nodes.push({ id: nid, label: nlbl, group: ngrp, color: ncol, x: null, y: null, muted: false });
       }
+      if (!nodes.length) throw new Error('CSV contains no valid node rows');
 
       /* Preserve existing edges only if their IDs match newly loaded nodes */
       var keptEdges = [];
@@ -1015,13 +1116,45 @@
     }
 
     /* Case C: Headerless pair list (A, B or A, B, Weight) */
+    var pairGraph = parsePairList(text, existingGraph ? Boolean(existingGraph.directed) : true, { strictFile: true });
+    if (!pairGraph.edges.length && !pairGraph.nodes.length) {
+      throw new Error('No valid network data found');
+    }
+    if (!pairGraph.edges.length) {
+      throw new Error('Unrecognized file format (expected node/edge pairs)');
+    }
     return {
       kind: 'pairs',
-      graph: parsePairList(text, existingGraph ? Boolean(existingGraph.directed) : false)
+      graph: pairGraph
     };
   }
 
-  function parsePairList(text, directed) {
+  function splitPairLine(line) {
+    /* Tab-separated preserves commas inside labels cleanly */
+    if (line.indexOf('\t') !== -1) {
+      return line.split('\t').map(function (p) { return p.trim(); }).filter(Boolean);
+    }
+    /* Arrow notation: A -> B or A → B (optional trailing , weight) */
+    if (line.indexOf('->') !== -1 || line.indexOf('→') !== -1) {
+      var arrowParts = line.split(/->|→/);
+      if (arrowParts.length >= 2) {
+        var left = arrowParts[0].trim();
+        var rest = arrowParts.slice(1).join('→').trim();
+        var restCells = parseDelimitedRows(rest)[0] || [];
+        var res = [left].concat(restCells.map(function (c) { return c.trim(); })).filter(Boolean);
+        return res;
+      }
+    }
+    /* Quoted CSV or Japanese comma */
+    if (line.indexOf('"') !== -1) {
+      var parsedRow = parseDelimitedRows(line)[0] || [];
+      return parsedRow.map(function (p) { return p.trim(); }).filter(Boolean);
+    }
+    return line.split(/[,、，]+/).map(function (p) { return p.trim(); }).filter(Boolean);
+  }
+
+  function parsePairList(text, directed, opts) {
+    opts = opts || {};
     var nodesMap = new Map();
     var edges = [];
     var lines = String(text || '').split(/\r?\n/);
@@ -1043,16 +1176,32 @@
 
     lines.forEach(function (raw) {
       var line = raw.trim();
-      if (!line || line.startsWith('#')) return;
-      var parts = line.split(/[,、，\t]+|->|→/).map(function (p) { return p.trim(); }).filter(Boolean);
+      if (!line || line.startsWith('//')) return;
+      var parts = splitPairLine(line);
       if (parts.length === 1) {
-        ensureNode(parts[0]);
+        if (!opts.strictFile) ensureNode(parts[0]);
       } else if (parts.length >= 2) {
+        /* Guard against prose sentences when importing unknown text files */
+        if (opts.strictFile && (parts[0].length > 64 || parts[1].length > 64 || /<[a-z!/]/i.test(line))) {
+          return;
+        }
         var s = ensureNode(parts[0]);
         var t = ensureNode(parts[1]);
         if (s === t) return;
-        var w = parts[2] != null && isFinite(parseFloat(parts[2])) ? Math.max(0.1, parseFloat(parts[2])) : 1;
-        var lbl = parts[3] || '';
+        var w = 1;
+        var lbl = '';
+        if (parts[2] != null && parts[2] !== '') {
+          if (isNum(parts[2])) {
+            var pw = Number(parts[2]);
+            w = pw > 0 ? pw : 1;
+            lbl = parts[3] || '';
+          } else {
+            lbl = parts[2];
+            if (parts[3] != null && isNum(parts[3]) && Number(parts[3]) > 0) {
+              w = Number(parts[3]);
+            }
+          }
+        }
         edges.push({ id: 'e' + edges.length, source: s, target: t, weight: w, label: lbl });
       }
     });
@@ -1068,15 +1217,16 @@
     var nodeMap = new Map();
     var nodes = [];
     (g.nodes || []).forEach(function (n, idx) {
+      if (!n || n.id == null) return;
       var id = String(n.id);
-      if (nodeMap.has(id)) return;
+      if (!id || nodeMap.has(id)) return;
       var clean = {
         id: id,
         label: String(n.label != null && n.label !== '' ? n.label : id),
         group: String(n.group || ''),
-        color: n.color || groupColor(n.group, idx),
-        x: isFinite(n.x) ? Number(n.x) : null,
-        y: isFinite(n.y) ? Number(n.y) : null,
+        color: sanitizeColor(n.color, groupColor(n.group, idx)),
+        x: isNum(n.x) ? Number(n.x) : null,
+        y: isNum(n.y) ? Number(n.y) : null,
         muted: Boolean(n.muted)
       };
       nodeMap.set(id, clean);
@@ -1100,9 +1250,9 @@
         nodeMap.set(t, nt);
         nodes.push(nt);
       }
-      var w = Number(e.weight);
-      if (!isFinite(w) || w <= 0) w = 1;
-      var key = g.directed ? (s + '->' + t) : ([s, t].sort().join('--'));
+      var w = isNum(e.weight) ? Number(e.weight) : 1;
+      if (w <= 0) w = 1;
+      var key = g.directed ? JSON.stringify([s, t]) : JSON.stringify(s < t ? [s, t] : [t, s]);
       if (seenEdge.has(key)) {
         var prev = seenEdge.get(key);
         prev.weight = Math.round((prev.weight + w) * 100) / 100;
@@ -1136,29 +1286,60 @@
     var trimmed = String(text || '').trim();
     var lower = String(filename || '').toLowerCase();
     if (!trimmed) throw new Error('Empty input');
+    if (lower.endsWith('.html') || lower.endsWith('.htm') || /^<!doctype\s+html\b|^<html\b/i.test(trimmed)) {
+      throw new Error('HTML files are not supported');
+    }
 
-    if (lower.endsWith('.gexf') || /<gexf\b/i.test(trimmed)) {
+    if (lower.endsWith('.gexf')) {
       return { format: 'gexf', kind: 'full', graph: parseGEXF(trimmed) };
     }
-    if (lower.endsWith('.graphml') || /<graphml\b/i.test(trimmed)) {
+    if (lower.endsWith('.graphml')) {
       return { format: 'graphml', kind: 'full', graph: parseGraphML(trimmed) };
     }
-    if (lower.endsWith('.json') || trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    if (lower.endsWith('.json')) {
+      return { format: 'json', kind: 'full', graph: parseJSON(trimmed) };
+    }
+    if (lower.endsWith('.csv') || lower.endsWith('.tsv')) {
+      var csvExplicit = parseCSV(trimmed, existingGraph);
+      return { format: 'csv', kind: csvExplicit.kind, graph: csvExplicit.graph };
+    }
+
+    /* Fallback content sniffing for .xml / .txt / extensionless inputs */
+    if (/<gexf\b/i.test(trimmed)) {
+      return { format: 'gexf', kind: 'full', graph: parseGEXF(trimmed) };
+    }
+    if (/<graphml\b/i.test(trimmed)) {
+      return { format: 'graphml', kind: 'full', graph: parseGraphML(trimmed) };
+    }
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       return { format: 'json', kind: 'full', graph: parseJSON(trimmed) };
     }
     var csvRes = parseCSV(trimmed, existingGraph);
     return { format: 'csv', kind: csvRes.kind, graph: csvRes.graph };
   }
 
+  function classifyFileOrder(item) {
+    var lower = String(item.name || '').toLowerCase();
+    var text = String(item.text || '').trim();
+    if (lower.endsWith('.gexf') || lower.endsWith('.graphml') || lower.endsWith('.json')) return 0;
+    var rows = parseDelimitedRows(text);
+    if (rows.length) {
+      var header = rows[0].map(function (h) { return h.toLowerCase().trim(); });
+      var hasST = header.some(function (h) { return h === 'source' || h === 'from' || h === 'u'; }) &&
+                  header.some(function (h) { return h === 'target' || h === 'to' || h === 'v'; });
+      var hasIL = header.some(function (h) { return h === 'id' || h === 'key' || h === 'node' || h === 'label' || h === 'name'; });
+      if (hasIL && !hasST) return 1; /* Nodes CSV first */
+      if (hasST) return 2;           /* Edges CSV second */
+    }
+    return /node|point/i.test(lower) ? 1 : 2;
+  }
+
   /* Smart multi-file importer (e.g. dropping nodes.csv + edges.csv together) */
-  function parseFiles(fileItems, existingGraph) {
-    /* Order: nodes CSV first, then edges CSV, or full formats */
+  function parseFiles(fileItems) {
     var sorted = fileItems.slice().sort(function (a, b) {
-      var an = /node|point/i.test(a.name || '') ? 0 : 1;
-      var bn = /node|point/i.test(b.name || '') ? 0 : 1;
-      return an - bn;
+      return classifyFileOrder(a) - classifyFileOrder(b);
     });
-    var current = existingGraph;
+    var current = null;
     var lastRes = null;
     sorted.forEach(function (item) {
       var res = parseAny(item.text, item.name, current);
@@ -1170,6 +1351,9 @@
 
   return {
     PALETTE: PALETTE,
+    isNum: isNum,
+    sanitizeColor: sanitizeColor,
+    endpointId: endpointId,
     groupColor: groupColor,
     hexToRgb: hexToRgb,
     rgbToHex: rgbToHex,
