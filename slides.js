@@ -137,7 +137,7 @@
     {
       id: 's01',
       num: '01',
-      title: function () { return t('点と線で、世界の構造を見る。', 'Seeing Structure in Dots & Lines.'); },
+      title: function () { return t('ネットワークとは？', 'What Is a Network?'); },
       render: function () {
         return (
           '<div class="sf-center">' +
@@ -170,7 +170,7 @@
               '</g>' +
             '</svg>' +
             '<h1 class="s01-title" data-k="hero-title" data-in="rise" data-delay="70">' +
-              t('点と線で、<br><span class="hl hl-b">世界の構造</span>を見る。', 'Seeing <span class="hl hl-b">Structure</span><br>in Dots &amp; Lines.') +
+              t('<span class="hl hl-b">ネットワーク</span>とは？', 'What Is a <span class="hl hl-b">Network</span>?') +
             '</h1>' +
             '<p class="s01-sub" data-in="rise" data-delay="150">' +
               t('ネットワークグラフ入門 · AUDIOGRAPH · ツール実演', 'Network Graphs · AUDIOGRAPH · Live Workbench') +
@@ -683,24 +683,45 @@
                 t('試合の戦術も、<span class="hl hl-p">パスの網</span>で見えてくる。', 'Match tactics emerge in a <span class="hl hl-p">passing network</span>.') +
               '</h1>' +
             '</div>' +
-            '<div class="case-stage">' +
-              '<div class="case-media" data-in="pop" data-delay="100">' +
+            '<div class="case-pair">' +
+              '<figure class="case-pair-fig" data-in="pop" data-delay="100">' +
                 '<img class="is-blend" src="assets/case-football.png" alt="FC Barcelona passing network on pitch (Buldu et al. 2019)">' +
+                '<figcaption>' + t('パスのネットワーク', 'Passing network') + '</figcaption>' +
+              '</figure>' +
+              '<figure class="case-pair-fig" data-in="pop" data-delay="160">' +
+                '<video id="s04-video" class="case-video" src="assets/case-tikitaka.mp4" poster="assets/case-tikitaka-poster.jpg" muted loop playsinline preload="metadata" aria-label="FC Barcelona tiki-taka footage"></video>' +
+                '<figcaption>' + t('実際のパス回し（クリックで一時停止）', 'The real passing (click to pause)') + '</figcaption>' +
+              '</figure>' +
+            '</div>' +
+            '<div class="case-foot" data-in="rise" data-delay="220">' +
+              '<div class="case-kv is-p">' +
+                '<p class="case-line"><span>' + t('点：', 'Node: ') + '</span>' + t('選手（平均ポジション）', 'Player (mean position)') + '</p>' +
+                '<p class="case-line"><span>' + t('矢印の太さ：', 'Width: ') + '</span>' + t('パスの成功本数', 'Completed passes') + '</p>' +
               '</div>' +
-              '<div class="case-copy" data-in="rise" data-delay="160">' +
-                '<div class="case-kv is-p">' +
-                  '<p class="case-line"><span>' + t('点：', 'Node: ') + '</span>' + t('選手（平均ポジション）', 'Player (mean position)') + '</p>' +
-                  '<p class="case-line"><span>' + t('矢印の太さ：', 'Width: ') + '</span>' + t('パスの成功本数', 'Completed passes') + '</p>' +
-                '</div>' +
+              '<div class="case-foot-text">' +
                 '<p class="case-point">' +
-                  t('FCバルセロナの実試合データ。<br>得点表には出ない、中央の <strong>Xavi</strong> と <strong>Busquets</strong> が攻撃の巨大なハブになっていることが一目で分かる。',
-                    'Real FC Barcelona match data.<br>Invisible in a goals table, <strong>Xavi</strong> and <strong>Busquets</strong> stand out instantly as the team’s structural hubs.') +
+                  t('2009/10 シーズン、レアル・マドリード戦の FCバルセロナ。得点表には出ない、中央の <strong>Xavi</strong> と <strong>Busquets</strong> が攻撃の巨大なハブになっていることが一目で分かる。',
+                    'FC Barcelona vs Real Madrid, 2009/10. Invisible in a goals table, <strong>Xavi</strong> and <strong>Busquets</strong> stand out instantly as the team’s structural hubs.') +
                 '</p>' +
-                '<p class="case-cite">Buldú, Busquets, Echegoyen &amp; Seirul·lo (2019), Scientific Reports 9:13602 (CC BY 4.0)</p>' +
+                '<p class="case-cite">Network: Buldú, Busquets, Echegoyen &amp; Seirul·lo (2019), Scientific Reports 9:13602 (CC BY 4.0) · ' +
+                  t('映像：TV3 中継（FC Barcelona vs Atlético Madrid）より、授業用に音声なしで抜粋', 'Video: TV3 broadcast (FC Barcelona vs Atlético Madrid), muted excerpt for class use') + '</p>' +
               '</div>' +
             '</div>' +
           '</div>'
         );
+      },
+      mount: function (frameEl) {
+        var v = frameEl.querySelector('#s04-video');
+        if (!v) return;
+        v.muted = true;
+        if (!isReducedMotion() && typeof v.play === 'function') {
+          var p = v.play();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        }
+        v.addEventListener('click', function () {
+          if (v.paused) { var q = v.play(); if (q && q.catch) q.catch(function () {}); }
+          else v.pause();
+        });
       }
     },
 

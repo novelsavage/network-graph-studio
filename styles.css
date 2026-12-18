@@ -1997,6 +1997,72 @@ button, input, select, textarea {
   line-height: 1.45;
 }
 
+/* Slide 04: passing network + face-photo formation side by side */
+.case-pair {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: start;
+}
+
+.case-pair-fig {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.case-pair-fig img {
+  width: 100%;
+  aspect-ratio: 1200 / 786;
+  height: auto;
+  display: block;
+}
+
+.case-pair-fig img.is-blend {
+  mix-blend-mode: multiply;
+  object-fit: contain;
+}
+
+.case-pair-fig figcaption {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--sub);
+  text-align: center;
+}
+
+.case-pair-fig .case-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  display: block;
+  object-fit: cover;
+  /* Centre the 16:9 video on the pitch of the left figure: the pitch spans
+     rows 0-720 of the 1200x786 image, so its centre sits at 786/1200 * 360/786
+     of the width; subtract half the video height (9/32 of the width). */
+  margin-top: calc(100% * (360 / 1200) - 100% * 9 / 32);
+  border-radius: 10px;
+  background: #1a1b18;
+  cursor: pointer;
+}
+
+.case-foot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 48px;
+  align-items: start;
+}
+
+.case-foot .case-line { font-size: 26px; }
+.case-foot .case-point { font-size: 24px; line-height: 1.5; }
+.case-foot-text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.case-foot .case-cite { font-size: 14px; }
+.case-foot .case-cite a { color: inherit; }
+
 /* Slide 06: 5 Building Blocks (Cardless Interactive List) */
 .s04-grid {
   flex: 1;
