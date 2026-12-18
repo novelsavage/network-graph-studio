@@ -60,9 +60,9 @@
       tipFullscreen: '全画面 (F)',
       tipBack: 'ツールへ戻る (Esc)',
       toastParseError: '読み込めませんでした',
-      reportBug: '不具合を報告する',
+      reportBtn: '不具合報告',
       reportShort: '報告',
-      reportBugNote: '開くのは Google フォームです。使っている環境（ブラウザや画面の大きさ）だけが自動で入ります。作ったグラフの中身は送られません。',
+      tipReport: '不具合を報告（Google フォームが開きます。グラフの中身は送られません）',
       toastSampleFailed: 'サンプルファイルを読み込めませんでした。通信状態を確かめてください',
       helpTitle: '使い方',
       tableTitle: 'データ表（グラフと同期）',
@@ -201,9 +201,9 @@
       tipFullscreen: 'Full screen (F)',
       tipBack: 'Back to the tool (Esc)',
       toastParseError: 'Could not open the file',
-      reportBug: 'Report a problem',
+      reportBtn: 'Report a bug',
       reportShort: 'Report',
-      reportBugNote: 'This opens a Google Form. Only your setup (browser and screen size) is filled in for you. The contents of your graph are not sent.',
+      tipReport: 'Report a problem (opens a Google Form; your graph is not sent)',
       toastSampleFailed: 'Could not load the sample files. Please check your connection.',
       helpTitle: 'How to Use',
       tableTitle: 'Live Data Table',
@@ -2773,15 +2773,7 @@
   function openHelpModal() {
     var help = global.NetGraphHelp;
     if (!help) return;
-    openModal(tr('helpTitle'),
-      '<div class="help-body">' + (help[state.lang] || help.ja) +
-        '<div class="help-report">' +
-          '<button type="button" class="io-btn" id="help-report-btn">' + escHtml(tr('reportBug')) + '</button>' +
-          '<p>' + escHtml(tr('reportBugNote')) + '</p>' +
-        '</div>' +
-      '</div>');
-    var rb = document.getElementById('help-report-btn');
-    if (rb) rb.addEventListener('click', function () { openBugReport(); });
+    openModal(tr('helpTitle'), '<div class="help-body">' + (help[state.lang] || help.ja) + '</div>');
     modalBody.scrollTop = 0;
   }
 
@@ -3084,6 +3076,8 @@
       if (b && document.activeElement === b) b.blur();
     });
     btnHelp.addEventListener('click', openHelpModal);
+    var btnReport = document.getElementById('btn-report');
+    if (btnReport) btnReport.addEventListener('click', function () { openBugReport(); });
     /* Mac keyboards say ⌘ instead of Ctrl */
     if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')) {
       var kU = document.querySelector('[data-key-undo]'), kR = document.querySelector('[data-key-redo]');
