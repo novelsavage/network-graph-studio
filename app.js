@@ -306,6 +306,7 @@
   var STORAGE_KEY = 'netgraph_studio_workspaces_v1';
   var CUSTOM_COLORS_KEY = 'netgraph_studio_custom_colors_v1';
   var LANG_KEY = 'netgraph_studio_lang_v1';
+  var LAST_STYLE_KEY = 'netgraph_studio_last_style_v1';
   var CUSTOM_COLORS_MAX = 12;
 
   var state = {
@@ -1549,13 +1550,46 @@
     rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
   }
 
+  /* ------------------------------------------------------------------------
+     Last used style: a new point takes the color (and, in the same graph, the group)
+     that was last chosen for a point, so students can add many points of one group in a row.
+     The color is kept in this browser; the group only applies to the graph it came from.
+     ------------------------------------------------------------------------ */
+  function currentGraphKey() {
+    return state.userGraphId ? ('user:' + state.userGraphId) : ('preset:' + (state.presetId || ''));
+  }
+
+  function loadLastStyle() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(LAST_STYLE_KEY);
+      var o = raw ? JSON.parse(raw) : null;
+      if (!o || !/^#[0-9a-f]{6}$/i.test(String(o.color))) return null;
+      return { color: String(o.color).toLowerCase(), group: String(o.group || ''), graph: String(o.graph || '') };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  var lastStyle = loadLastStyle();
+
+  function rememberNodeStyle(node) {
+    if (!node || !node.color) return;
+    lastStyle = { color: String(node.color).toLowerCase(), group: String(node.group || ''), graph: currentGraphKey() };
+    try { if (global.localStorage) global.localStorage.setItem(LAST_STYLE_KEY, JSON.stringify(lastStyle)); } catch (_) { /* ignore */ }
+  }
+
   function addNodeAt(x, y, labelOverride) {
     var g = state.graph;
     var num = g.nodes.length + 1;
     var id = 'n' + Date.now().toString(36).slice(-4) + num;
     var label = labelOverride || ('Node ' + num);
     var color = IO.AUTO_PALETTE[g.nodes.length % IO.AUTO_PALETTE.length].hex;
-    g.nodes.push({ id: id, label: label, group: '', color: color, x: x, y: y, muted: false });
+    var group = '';
+    if (lastStyle) {
+      color = lastStyle.color;
+      if (lastStyle.graph === currentGraphKey()) group = lastStyle.group;
+    }
+    g.nodes.push({ id: id, label: label, group: group, color: color, x: x, y: y, muted: false });
     state.enteringNodeIds.add(id);
     state.selectedNodeId = id;
     state.selectedEdgeId = null;
@@ -2059,12 +2093,14 @@
           var rowGrp = ddBody.querySelector('[data-edit-group="' + CSS.escape(node.id) + '"]');
           if (rowGrp && document.activeElement !== rowGrp) rowGrp.value = node.group;
           saveCurrentWorkspace({ forkSample: true });
+          rememberNodeStyle(node);
         });
         document.getElementById('dock-color').addEventListener('click', function (e) {
           e.stopPropagation();
           openColorPopover(e.currentTarget, node.color, function (hex) {
             node.color = hex;
             rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
+            rememberNodeStyle(node);
           });
         });
         document.getElementById('dock-mute').addEventListener('click', function () {
@@ -2232,6 +2268,7 @@
           openColorPopover(btn, n.color, function (hex) {
             n.color = hex;
             rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
+            rememberNodeStyle(n);
           });
         });
       });
@@ -2280,6 +2317,7 @@
               if (dockGrp && document.activeElement !== dockGrp) dockGrp.value = n.group;
             }
             saveCurrentWorkspace({ forkSample: true });
+            rememberNodeStyle(n);
           }
         });
       });
