@@ -13,20 +13,25 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  /* Basic colors: vivid primaries plus black and white, shown in this order (6 per row) in the color picker */
   var PALETTE = [
-    { key: 'blue',   hex: '#2b62a0', tint: '#dce6f9', ink: '#0d2d5c' },
-    { key: 'green',  hex: '#2f7d4a', tint: '#d8ecd9', ink: '#113d22' },
-    { key: 'purple', hex: '#8a4f9e', tint: '#ecddf5', ink: '#3b1550' },
-    { key: 'coral',  hex: '#b03f2b', tint: '#fadcd6', ink: '#6e190c' },
-    { key: 'amber',  hex: '#9e6714', tint: '#f6e7c6', ink: '#5d3904' },
-    { key: 'teal',   hex: '#1f7a7a', tint: '#d4efef', ink: '#0e3d3d' },
-    { key: 'pink',   hex: '#b0436e', tint: '#f6dce6', ink: '#5c1534' },
-    { key: 'navy',   hex: '#2c3e75', tint: '#dde2f1', ink: '#121c3d' },
-    { key: 'olive',  hex: '#6a7420', tint: '#e8ecd0', ink: '#2f340b' },
-    { key: 'orange', hex: '#b8561a', tint: '#f8e0cf', ink: '#5c2608' },
-    { key: 'brown',  hex: '#7a4b2e', tint: '#eee0d6', ink: '#3a2111' },
-    { key: 'gray',   hex: '#626259', tint: '#e6e6e1', ink: '#26261f' }
+    { key: 'red',     hex: '#e60012', tint: '#fad1d4', ink: '#670008' },
+    { key: 'orange',  hex: '#f08300', tint: '#fce9d1', ink: '#6c3b00' },
+    { key: 'yellow',  hex: '#ffd900', tint: '#fff8d1', ink: '#736200' },
+    { key: 'lime',    hex: '#8fc31f', tint: '#ebf4d7', ink: '#40580e' },
+    { key: 'green',   hex: '#009944', tint: '#d1eddd', ink: '#00451f' },
+    { key: 'cyan',    hex: '#00a0e9', tint: '#d1eefb', ink: '#004869' },
+    { key: 'blue',    hex: '#0068b7', tint: '#d1e4f2', ink: '#002f52' },
+    { key: 'purple',  hex: '#920783', tint: '#ebd2e9', ink: '#42033b' },
+    { key: 'magenta', hex: '#e4007f', tint: '#fad1e8', ink: '#670039' },
+    { key: 'brown',   hex: '#8f5a2b', tint: '#ebe1d9', ink: '#402813' },
+    { key: 'black',   hex: '#111111', tint: '#e0e0e0', ink: '#111111', auto: false },
+    { key: 'white',   hex: '#ffffff', tint: '#f2f2f2', ink: '#111111', auto: false }
   ];
+
+  /* Colors handed out automatically to new points and groups: no black / white, blue first */
+  var AUTO_PALETTE = ['blue', 'red', 'green', 'orange', 'purple', 'cyan', 'magenta', 'yellow', 'lime', 'brown']
+    .map(function (k) { return PALETTE.filter(function (p) { return p.key === k; })[0]; });
 
   function hashString(str) {
     var h = 0;
@@ -40,13 +45,20 @@
 
   function groupColor(groupName, indexFallback) {
     if (!groupName) {
-      return PALETTE[(indexFallback || 0) % PALETTE.length].hex;
+      return AUTO_PALETTE[(indexFallback || 0) % AUTO_PALETTE.length].hex;
     }
     var g = String(groupName).trim().toLowerCase();
     for (var i = 0; i < PALETTE.length; i++) {
       if (PALETTE[i].key === g) return PALETTE[i].hex;
     }
-    return PALETTE[hashString(g) % PALETTE.length].hex;
+    return AUTO_PALETTE[hashString(g) % AUTO_PALETTE.length].hex;
+  }
+
+  /* True for pale fills (yellow, white) that need dark text and an outline to stay visible */
+  function isLightColor(hex) {
+    var c = hexToRgb(hex);
+    var lin = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return (0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)) > 0.5;
   }
 
   function hexToRgb(hex) {
@@ -1365,6 +1377,8 @@
 
   return {
     PALETTE: PALETTE,
+    AUTO_PALETTE: AUTO_PALETTE,
+    isLightColor: isLightColor,
     isNum: isNum,
     sanitizeColor: sanitizeColor,
     endpointId: endpointId,

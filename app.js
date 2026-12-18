@@ -1330,6 +1330,8 @@
       .attr('r', function (d) { return nodeRadius(d) + 8; })
       .attr('stroke', function (d) { return d.color || '#2b62a0'; });
 
+    nodeMerged.classed('is-light', function (d) { return IO.isLightColor(d.color || '#2b62a0'); });
+
     nodeMerged.select('.g-node-circle')
       .attr('r', function (d) { return nodeRadius(d); })
       .attr('fill', function (d) { return d.color || '#2b62a0'; });
@@ -1546,7 +1548,7 @@
     var num = g.nodes.length + 1;
     var id = 'n' + Date.now().toString(36).slice(-4) + num;
     var label = labelOverride || ('Node ' + num);
-    var color = IO.PALETTE[g.nodes.length % IO.PALETTE.length].hex;
+    var color = IO.AUTO_PALETTE[g.nodes.length % IO.AUTO_PALETTE.length].hex;
     g.nodes.push({ id: id, label: label, group: '', color: color, x: x, y: y, muted: false });
     state.enteringNodeIds.add(id);
     state.selectedNodeId = id;
@@ -1879,8 +1881,8 @@
   /* ---------- Color popover: 12 base colors + "My colors" kept in localStorage ---------- */
   var colorPop = null;
   var colorPopAnchor = null;
-  var COLOR_NAMES_JA = { blue: '青', green: '緑', purple: '紫', coral: '赤', amber: '黄土', teal: '青緑',
-    pink: 'ピンク', navy: '紺', olive: 'オリーブ', orange: 'オレンジ', brown: '茶', gray: '灰色' };
+  var COLOR_NAMES_JA = { red: '赤', orange: 'オレンジ', yellow: '黄', lime: '黄緑', green: '緑', cyan: '水色',
+    blue: '青', purple: '紫', magenta: 'ピンク', brown: '茶', black: '黒', white: '白' };
 
   function loadCustomColors() {
     try {
@@ -2578,8 +2580,9 @@
       var badge = metricDisplayValue(n);
       var col = IO.sanitizeColor(n.color, '#2b62a0');
       parts.push('    <g transform="translate(' + n.x.toFixed(1) + ',' + n.y.toFixed(1) + ')">');
-      parts.push('      <circle r="' + r.toFixed(1) + '" fill="' + escXml(col) + '" stroke="#fbfaf7" stroke-width="3"/>');
-      if (badge) parts.push('      <text y="4" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#ffffff">' + escXml(badge) + '</text>');
+      var light = IO.isLightColor(col);
+      parts.push('      <circle r="' + r.toFixed(1) + '" fill="' + escXml(col) + '" stroke="' + (light ? '#8c8a7e' : '#fbfaf7') + '" stroke-width="' + (light ? 1.5 : 3) + '"/>');
+      if (badge) parts.push('      <text y="4" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="' + (light ? '#1a1b18' : '#ffffff') + '">' + escXml(badge) + '</text>');
       parts.push('      <text y="' + (r + 18).toFixed(1) + '" text-anchor="middle" font-family="LINE Seed JP, Hiragino Sans, Noto Sans JP, sans-serif" font-size="13.5" font-weight="700" fill="#1a1b18" stroke="#f5f4ef" stroke-width="4" paint-order="stroke">' + escXml(n.label) + '</text>');
       parts.push('    </g>');
     });

@@ -27,7 +27,7 @@
       '<b>同じ線をもう一度引く</b>と、線の「重み」（つながりの強さ）が1増えます。',
       '<b>動かす</b>：「選択」（<kbd>V</kbd>）にして、点をドラッグします。',
       '<b>名前や色を変える</b>：点をクリックすると、下に編集欄が出ます。',
-      '<b>色</b>：編集欄の色ボタンを押すと、12色から選べます。「＋ 色をつくる」で作った色は「マイカラー」として、このブラウザに残ります。',
+      '<b>色</b>：編集欄の色ボタンを押すと、黒と白を含む12色から選べます。「＋ 色をつくる」で作った色は「マイカラー」として、このブラウザに残ります。',
       '<b>消す</b>：点か線をクリックして、<kbd>Delete</kbd> を押します。点を消すと、つながっていた線も消えます。',
       '<b>一時ミュート</b>：点をしばらく隠して、ネットワークがどう分かれるかを試せます。「復帰」で元に戻ります。'
     ])) +
@@ -86,7 +86,7 @@
       '<b>Draw the same line again</b> to add 1 to its “weight” (how strong the connection is).',
       '<b>Move</b>: Choose “Select” (<kbd>V</kbd>) and drag a point.',
       '<b>Change the name or color</b>: Click a point. A small editor appears at the bottom.',
-      '<b>Color</b>: Click the color button in the editor to choose from 12 colors. Colors you make with “+ New color” stay in “My colors” in this browser.',
+      '<b>Color</b>: Click the color button in the editor to choose from 12 colors, including black and white. Colors you make with “+ New color” stay in “My colors” in this browser.',
       '<b>Delete</b>: Click a point or a line, then press <kbd>Delete</kbd>. When you delete a point, its lines are deleted too.',
       '<b>Mute</b>: Hide a point for a while to see how the network breaks apart. Click “Restore” to bring it back.'
     ])) +

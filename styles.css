@@ -929,7 +929,7 @@ button, input, select, textarea {
 }
 .cp-sw:hover { transform: scale(1.1); }
 .cp-sw:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-.cp-sw.is-active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.cp-sw.is-active { box-shadow: inset 0 0 0 1px rgba(26, 27, 24, .22), 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 .cp-sep { height: 1px; margin: 12px 0 10px; background: var(--rule); }
 .cp-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cp-mine-item { position: relative; display: inline-flex; }
@@ -1140,6 +1140,8 @@ button, input, select, textarea {
   filter: drop-shadow(0 3px 8px rgba(26, 27, 24, .12));
 }
 
+.g-node.is-light .g-node-circle { stroke: #8c8a7e; stroke-width: 1.5; }
+.g-node.is-light .g-node-badge { fill: var(--ink); }
 .g-node.is-selected .g-node-circle { stroke: var(--ink); stroke-width: 3.5; }
 .g-node.is-connect-src .g-node-circle { stroke: var(--blue); stroke-width: 4; }
 .g-node.is-dim { opacity: .24; }
