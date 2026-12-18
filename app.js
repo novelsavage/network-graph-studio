@@ -311,6 +311,21 @@
   var enterTimer = null;
   var saveTimer = null;
   var lastSaveWarnAt = 0;
+  var pendingWrite = null;
+
+  /* Write a pending save right away when the tab is closed or hidden, so the last edit is not lost */
+  function flushPendingSave() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    if (pendingWrite) {
+      var w = pendingWrite;
+      pendingWrite = null;
+      w();
+    }
+  }
+  global.addEventListener('pagehide', flushPendingSave);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') flushPendingSave();
+  });
   var shiftDragSource = null;
   var cachedMaxMetric = 1;
   var reciprocalEdgeIds = new Set();
@@ -536,11 +551,14 @@
 
     if (opts.immediate) {
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+      pendingWrite = null;
       doWrite();
     } else {
       if (saveTimer) clearTimeout(saveTimer);
+      pendingWrite = doWrite;
       saveTimer = setTimeout(function () {
         saveTimer = null;
+        pendingWrite = null;
         doWrite();
       }, 280);
     }
@@ -2251,13 +2269,22 @@
      Upload / Download Modals & PNG/SVG Export (with Legend)
      ======================================================================== */
 
+  var modalReturnFocus = null;
+
   function openModal(title, html) {
     closePopovers();
+    var wasOpen = modalBackdrop.classList.contains('is-open');
+    if (!wasOpen) modalReturnFocus = document.activeElement;
     modalTitle.textContent = title;
     modalBody.innerHTML = html;
     modalBackdrop.inert = false;
     modalBackdrop.classList.add('is-open');
     modalBackdrop.setAttribute('aria-hidden', 'false');
+    /* Keep keyboard focus inside the window: the page behind cannot be reached while it is open */
+    var shell = document.getElementById('app');
+    if (shell) shell.inert = true;
+    var closeBtn = document.getElementById('modal-close');
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
   }
 
   function closeModal() {
@@ -2265,6 +2292,12 @@
     modalBackdrop.setAttribute('aria-hidden', 'true');
     modalBackdrop.inert = true;
     modalBody.innerHTML = '';
+    var shell = document.getElementById('app');
+    if (shell) shell.inert = false;
+    if (modalReturnFocus && document.body.contains(modalReturnFocus) && modalReturnFocus.focus) {
+      modalReturnFocus.focus({ preventScroll: true });
+    }
+    modalReturnFocus = null;
   }
 
   function triggerDownload(filename, content, mime) {

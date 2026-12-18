@@ -913,6 +913,12 @@
     }
   }
 
+  /* While the deck is open, the tool behind it cannot take keyboard focus */
+  function setAppInert(on) {
+    var shell = document.getElementById('app');
+    if (shell) shell.inert = Boolean(on);
+  }
+
   function open(startIndex, opts) {
     opts = opts || {};
     cancelOverlayAnims();
@@ -921,6 +927,7 @@
     isOpen = true;
     fitStage();
     overlayEl.inert = false;
+    setAppInert(true);
     overlayEl.classList.add('is-open');
     overlayEl.setAttribute('aria-hidden', 'false');
     goTo(curIndex, { instant: true, force: true, fromOpen: true });
@@ -972,6 +979,7 @@
       overlayEl.classList.remove('is-open');
       overlayEl.setAttribute('aria-hidden', 'true');
       overlayEl.inert = true;
+      setAppInert(false);
       if (animRef) animRef.cancel();
       if (triggerBtn && triggerBtn.focus) triggerBtn.focus({ preventScroll: true });
       if (typeof opts.after === 'function') opts.after();
