@@ -94,6 +94,11 @@
 
   function csvCell(val) {
     var s = String(val == null ? '' : val);
+    /* Spreadsheet formula injection guard: Excel / Sheets run cells that start with = + - @ as formulas.
+       Plain numbers such as -2 or +1.5 are left alone; the leading ' is removed again on import. */
+    if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(s)) {
+      s = "'" + s;
+    }
     if (/[",\r\n]/.test(s)) {
       return '"' + s.replace(/"/g, '""') + '"';
     }
@@ -573,7 +578,10 @@
     }
     row.push(cell.trim());
     if (row.some(function (c) { return c !== ''; })) rows.push(row);
-    return rows;
+    /* Undo the formula guard added by csvCell on export */
+    return rows.map(function (r) {
+      return r.map(function (c) { return /^'[=+\-@]/.test(c) ? c.slice(1) : c; });
+    });
   }
 
   /* ========================================================================
