@@ -59,6 +59,9 @@
       editedSuffix: ' (編集)',
       deleteGraph: 'このグラフを削除',
       undo: '元に戻す',
+      redo: 'やり直す',
+      toastNodeDeleted: '点を削除しました',
+      toastEdgeDeleted: '線を削除しました',
       toastNewCanvas: '新しいグラフを作成しました',
       toastRenamed: 'グラフ名を変更しました',
       toastDeletedGraph: 'グラフを削除しました',
@@ -163,6 +166,9 @@
       editedSuffix: ' (edited)',
       deleteGraph: 'Delete this graph',
       undo: 'Undo',
+      redo: 'Redo',
+      toastNodeDeleted: 'Point deleted',
+      toastEdgeDeleted: 'Line deleted',
       toastNewCanvas: 'Created a new graph',
       toastRenamed: 'Graph renamed',
       toastDeletedGraph: 'Deleted graph',
@@ -282,6 +288,8 @@
   var railCount = document.getElementById('rail-count');
   var btnLang = document.getElementById('btn-lang');
   var btnHelp = document.getElementById('btn-help');
+  var btnUndo = document.getElementById('btn-undo');
+  var btnRedo = document.getElementById('btn-redo');
   var sizeSelect = document.getElementById('size-select');
   var legendNodeInput = document.getElementById('legend-node');
   var legendEdgeInput = document.getElementById('legend-edge');
@@ -521,9 +529,96 @@
     return entry;
   }
 
+  /* ---------- Undo / redo history for the open graph (in memory, per graph) ---------- */
+  var HISTORY_MAX = 60;
+  var editHistory = { past: [], future: [], current: null };
+  var historyTimer = null;
+  var historyPending = false; /* only user edits (which call save) create steps; layout drift does not */
+  var applyingHistory = false;
+
+  function graphSnapshot() {
+    return JSON.stringify(serializeGraph(state.graph));
+  }
+
+  function updateHistoryButtons() {
+    if (btnUndo) btnUndo.disabled = editHistory.past.length === 0;
+    if (btnRedo) btnRedo.disabled = editHistory.future.length === 0;
+  }
+
+  /* Call after a different graph is opened: history never crosses graphs */
+  function historyReset() {
+    if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
+    historyPending = false;
+    editHistory.past = [];
+    editHistory.future = [];
+    editHistory.current = state.graph ? graphSnapshot() : null;
+    updateHistoryButtons();
+  }
+
+  function historyFlush() {
+    if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
+    if (!historyPending || !state.graph) return;
+    historyPending = false;
+    var snap = graphSnapshot();
+    if (editHistory.current === null) { editHistory.current = snap; return; }
+    if (snap === editHistory.current) return;
+    editHistory.past.push(editHistory.current);
+    if (editHistory.past.length > HISTORY_MAX) editHistory.past.shift();
+    editHistory.current = snap;
+    editHistory.future = [];
+    updateHistoryButtons();
+  }
+
+  /* Edits arrive in bursts (typing, dragging); group what happens within a short pause into one step */
+  function historySchedule() {
+    if (applyingHistory) return;
+    historyPending = true;
+    if (historyTimer) clearTimeout(historyTimer);
+    historyTimer = setTimeout(historyFlush, 350);
+  }
+
+  function applyHistorySnapshot(snap) {
+    var g = JSON.parse(snap);
+    cancelLayoutAnim();
+    closePopovers();
+    resetTransientSelection();
+    state.graph = g;
+    state.sizeBy = g.sizeBy || 'degree';
+    sizeSelect.value = state.sizeBy;
+    legendNodeInput.value = pickBi(g.legend && g.legend.node);
+    legendEdgeInput.value = pickBi(g.legend && g.legend.edge);
+    applyingHistory = true;
+    try {
+      rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
+      renderPresetMenu();
+    } finally {
+      applyingHistory = false;
+    }
+    updateHistoryButtons();
+  }
+
+  function historyUndo() {
+    historyFlush();
+    if (!editHistory.past.length) return false;
+    editHistory.future.push(editHistory.current);
+    editHistory.current = editHistory.past.pop();
+    applyHistorySnapshot(editHistory.current);
+    return true;
+  }
+
+  function historyRedo() {
+    historyFlush();
+    if (!editHistory.future.length) return false;
+    editHistory.past.push(editHistory.current);
+    editHistory.current = editHistory.future.pop();
+    applyHistorySnapshot(editHistory.current);
+    return true;
+  }
+
   function saveCurrentWorkspace(opts) {
     opts = opts || {};
     if (!state.graph) return;
+    historySchedule();
 
     /* Copy-on-write: explicit edit on a clean sample forks into My Graphs automatically */
     if (!state.userGraphId && opts.forkSample) {
@@ -584,6 +679,7 @@
     legendEdgeInput.value = pickBi(p.legend.edge);
     registerCurrentAsUserGraph(p.title);
     rebuildGraphRender({ normalizeCoords: false, preservePositions: false, fit: true });
+    historyReset();
     showToast(tr('toastNewCanvas'));
   }
 
@@ -609,6 +705,7 @@
     renderPresetMenu();
     var hasPos = cloned.nodes.some(function (n) { return IO.isNum(n.x) && IO.isNum(n.y); });
     rebuildGraphRender({ normalizeCoords: false, preservePositions: hasPos, fit: true });
+    historyReset();
   }
 
   function deleteUserGraph(id) {
@@ -1975,6 +2072,8 @@
   }
 
   function deleteNode(id) {
+    var removedNode = state.graph.nodes.find(function (n) { return n.id === id; });
+    var removedLabel = removedNode ? String(removedNode.label || removedNode.id) : '';
     state.graph.nodes = state.graph.nodes.filter(function (n) { return n.id !== id; });
     var removedEdgeIds = new Set();
     state.graph.edges = state.graph.edges.filter(function (e) {
@@ -1994,12 +2093,16 @@
       state.selectedEdgeId = null;
     }
     rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
+    historyFlush();
+    showToast(tr('toastNodeDeleted') + (removedLabel ? '：' + removedLabel : ''), { actionLabel: tr('undo'), onAction: historyUndo });
   }
 
   function deleteEdge(id) {
     state.graph.edges = state.graph.edges.filter(function (e) { return e.id !== id; });
     if (state.selectedEdgeId === id) state.selectedEdgeId = null;
     rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
+    historyFlush();
+    showToast(tr('toastEdgeDeleted'), { actionLabel: tr('undo'), onAction: historyUndo });
   }
 
   /* ========================================================================
@@ -2622,6 +2725,7 @@
       registerCurrentAsUserGraph(state.graph.title);
       rebuildGraphRender({ normalizeCoords: hasPos, preservePositions: hasPos, fit: true });
       saveCurrentWorkspace({ immediate: true });
+      historyReset();
       showToast(tr('toastLoaded') + ' (' + res.format.toUpperCase() + ' · ' + state.graph.nodes.length + ' nodes)');
     } catch (err) {
       showToast('Parse error: ' + err.message);
@@ -2656,6 +2760,7 @@
     persistWorkspacesNow();
     renderPresetMenu();
     rebuildGraphRender({ normalizeCoords: true, preservePositions: true, fit: true });
+    historyReset();
   }
 
   function applyLanguage() {
@@ -2814,6 +2919,8 @@
     btnExport.addEventListener('click', openExportModal);
     btnLang.addEventListener('click', toggleLang);
     btnHelp.addEventListener('click', openHelpModal);
+    btnUndo.addEventListener('click', historyUndo);
+    btnRedo.addEventListener('click', historyRedo);
     btnTableToggle.addEventListener('click', function () { toggleDrawer(); });
     ddClose.addEventListener('click', function () { toggleDrawer(false); });
 
@@ -2947,7 +3054,16 @@
       }
 
       if (inField) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+        var hk = String(e.key).toLowerCase();
+        if (hk === 'z' || hk === 'y') {
+          e.preventDefault();
+          if (hk === 'y' || e.shiftKey) historyRedo();
+          else historyUndo();
+        }
+        return;
+      }
+      if (e.altKey) return;
 
       if (e.key === 'v' || e.key === 'V') setMode('select');
       else if (e.key === 'c' || e.key === 'C') setMode('connect');

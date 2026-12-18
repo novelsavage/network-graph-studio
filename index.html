@@ -182,6 +182,24 @@
         </div>
 
         <div class="wb-dock" role="toolbar" aria-label="Whiteboard controls">
+          <!-- Group 0: Undo / Redo -->
+          <div class="wb-group" role="group" aria-label="History">
+            <button type="button" id="btn-undo" class="wb-btn wb-icon-only" title="元に戻す (Ctrl+Z)" aria-label="元に戻す (Ctrl+Z)" disabled>
+              <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 5.5 L4 9.5 L8 13.5"/>
+                <path d="M4.5 9.5 H13 a4.5 4.5 0 0 1 0 9 H9.5"/>
+              </svg>
+            </button>
+            <button type="button" id="btn-redo" class="wb-btn wb-icon-only" title="やり直す (Ctrl+Shift+Z)" aria-label="やり直す (Ctrl+Shift+Z)" disabled>
+              <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 5.5 L18 9.5 L14 13.5"/>
+                <path d="M17.5 9.5 H9 a4.5 4.5 0 0 0 0 9 H12.5"/>
+              </svg>
+            </button>
+          </div>
+
+          <span class="wb-sep" aria-hidden="true"></span>
+
           <!-- Group 1: Creation & Selection Tools -->
           <div class="wb-group" role="group" aria-label="Edit tools">
             <button type="button" class="wb-btn is-active" data-mode="select" title="選択・移動 (V)">

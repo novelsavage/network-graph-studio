@@ -673,6 +673,14 @@ button, input, select, textarea {
   padding: 4px;
 }
 
+.wb-btn:disabled {
+  opacity: .32;
+  cursor: default;
+  transform: none;
+  background: transparent;
+  color: var(--sub);
+}
+
 /* Detailed Settings Popover (anchored above bottom dock) */
 .settings-popover {
   pointer-events: none;
