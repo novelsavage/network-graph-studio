@@ -659,30 +659,43 @@ button, input, select, textarea {
 }
 
 @media (hover: hover) and (pointer: fine) and (min-width: 641px) {
-  .wb-dock .wb-btn {
+  .wb-dock .wb-btn,
+  .wb-dock .wb-btn.wb-icon-only {
     position: relative;
-    height: 60px;
-    padding-bottom: 14px;
+    height: 62px;
+    padding-top: 2px;
+    padding-bottom: 20px;
   }
+  /* Small keycaps: light key face with a thicker bottom edge */
   .wb-key {
     position: absolute;
     left: 50%;
-    bottom: 4px;
+    bottom: 1px;
     transform: translateX(-50%);
-    display: block;
-    padding: 0 4px;
-    border: 1px solid var(--rule);
+    display: flex;
+    gap: 2px;
+    pointer-events: none;
+  }
+  .wb-key kbd {
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border: 1px solid #c9c6ba;
+    border-bottom-width: 2px;
     border-radius: 4px;
-    background: var(--surface);
-    color: var(--faint);
+    background: #fff;
+    color: var(--sub);
     font-family: var(--font-mono);
     font-size: 9px;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 12px;
+    text-align: center;
     white-space: nowrap;
   }
-  .wb-btn.is-active .wb-key { color: var(--sub); }
-  .wb-btn:disabled .wb-key { opacity: .6; }
+  .wb-btn.is-active .wb-key kbd { border-color: #9fb3d6; color: var(--ink); }
+  /* Undo / redo carry two or three keycaps */
+  .wb-dock #btn-undo,
+  .wb-dock #btn-redo { min-width: 54px; }
 }
 
 .wb-btn:hover {
