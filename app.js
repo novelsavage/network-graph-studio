@@ -67,6 +67,11 @@
       toastUndirMerged: '双方向の線を無向エッジに統合しました',
       toastExportErr: '画像の書き出しに失敗しました',
       changeColor: '色を変更',
+      colorBase: '基本の色',
+      colorMine: 'マイカラー',
+      colorNew: '＋ 色をつくる',
+      colorMineHint: '作った色はこのブラウザに残ります（最大12色）',
+      colorRemove: 'マイカラーから外す',
       imgFmtTitle: 'Image · PNG / SVG（凡例・タイトル付き）',
       imgFmtDesc: 'Week 12 宿題提出（図1枚＋点と線の意味明記）やスライド貼り付けにそのまま使えます。凡例は下部「詳細」から編集できます。',
       sampleFilesDesc: 'yohman/26-2-Dataviz Week 12 Activity 1 の配布ファイルから実ファイル読込を試せます。',
@@ -165,6 +170,11 @@
       toastUndirMerged: 'Merged reciprocal edges into undirected links',
       toastExportErr: 'Failed to export image',
       changeColor: 'Change color',
+      colorBase: 'Colors',
+      colorMine: 'My colors',
+      colorNew: '+ New color',
+      colorMineHint: 'Colors you make stay in this browser (up to 12).',
+      colorRemove: 'Remove from My colors',
       imgFmtTitle: 'Image · PNG / SVG (with Title & Legend)',
       imgFmtDesc: 'Ready for Week 12 homework submission or slides. Edit the node/edge legend from Settings below.',
       sampleFilesDesc: 'Test real file import using the Week 12 Activity 1 class sample files.',
@@ -218,6 +228,8 @@
      ======================================================================== */
 
   var STORAGE_KEY = 'netgraph_studio_workspaces_v1';
+  var CUSTOM_COLORS_KEY = 'netgraph_studio_custom_colors_v1';
+  var CUSTOM_COLORS_MAX = 12;
 
   var state = {
     lang: 'ja',
@@ -1601,6 +1613,7 @@
   function closePopovers() {
     togglePresetMenu(false);
     toggleSettings(false);
+    closeColorPopover();
   }
 
   function updateMetricsUI() {
@@ -1632,16 +1645,140 @@
     edge.weight = next;
   }
 
+  /* ---------- Color popover: 12 base colors + "My colors" kept in localStorage ---------- */
+  var colorPop = null;
+  var colorPopAnchor = null;
+  var COLOR_NAMES_JA = { blue: '青', green: '緑', purple: '紫', coral: '赤', amber: '黄土', teal: '青緑',
+    pink: 'ピンク', navy: '紺', olive: 'オリーブ', orange: 'オレンジ', brown: '茶', gray: '灰色' };
+
+  function loadCustomColors() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(CUSTOM_COLORS_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(list)) return [];
+      return list.map(function (c) { return String(c).toLowerCase(); })
+        .filter(function (c) { return /^#[0-9a-f]{6}$/.test(c); })
+        .slice(0, CUSTOM_COLORS_MAX);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveCustomColors(list) {
+    try {
+      if (global.localStorage) global.localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(list.slice(0, CUSTOM_COLORS_MAX)));
+    } catch (_) { /* ignore: colors still apply to the node itself */ }
+  }
+
+  function addCustomColor(hex) {
+    var c = String(hex).toLowerCase();
+    var list = loadCustomColors().filter(function (x) { return x !== c; });
+    list.unshift(c);
+    saveCustomColors(list);
+  }
+
+  function removeCustomColor(hex) {
+    var c = String(hex).toLowerCase();
+    saveCustomColors(loadCustomColors().filter(function (x) { return x !== c; }));
+  }
+
+  function closeColorPopover() {
+    if (!colorPop) return;
+    var hadFocus = colorPop.contains(document.activeElement);
+    colorPop.remove();
+    colorPop = null;
+    if (hadFocus && colorPopAnchor && document.body.contains(colorPopAnchor)) colorPopAnchor.focus();
+    colorPopAnchor = null;
+  }
+
+  function openColorPopover(anchor, currentColor, onPick) {
+    if (colorPop && colorPopAnchor === anchor) { closeColorPopover(); return; }
+    closeColorPopover();
+    var cur = String(currentColor || '').toLowerCase();
+
+    function swatchBtn(hex, label, cls) {
+      var act = hex.toLowerCase() === cur;
+      return '<button type="button" class="' + cls + (act ? ' is-active' : '') + '" data-pick="' + hex + '" style="background:' + hex + '" aria-label="' + escAttr(label) + '" aria-pressed="' + act + '"></button>';
+    }
+
+    function render() {
+      var mine = loadCustomColors();
+      colorPop.innerHTML =
+        '<div class="cp-label">' + escHtml(tr('colorBase')) + '</div>' +
+        '<div class="cp-grid">' + IO.PALETTE.map(function (p) { return swatchBtn(p.hex, state.lang === 'ja' ? (COLOR_NAMES_JA[p.key] || p.key) : p.key, 'cp-sw'); }).join('') + '</div>' +
+        '<div class="cp-sep"></div>' +
+        '<div class="cp-label">' + escHtml(tr('colorMine')) + '</div>' +
+        '<div class="cp-mine">' +
+          mine.map(function (hex) {
+            return '<span class="cp-mine-item">' + swatchBtn(hex, hex, 'cp-sw') +
+              '<button type="button" class="cp-x" data-remove="' + hex + '" aria-label="' + escAttr(tr('colorRemove') + ' ' + hex) + '" title="' + escAttr(tr('colorRemove')) + '">×</button></span>';
+          }).join('') +
+          '<label class="cp-new">' + escHtml(tr('colorNew')) +
+            '<input type="color" class="cp-native" value="' + (/^#[0-9a-f]{6}$/.test(cur) ? cur : '#2b62a0') + '" aria-label="' + escAttr(tr('colorNew')) + '">' +
+          '</label>' +
+        '</div>' +
+        '<div class="cp-hint">' + escHtml(tr('colorMineHint')) + '</div>';
+
+      colorPop.querySelectorAll('[data-pick]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var hex = btn.getAttribute('data-pick');
+          closeColorPopover();
+          onPick(hex);
+        });
+      });
+      colorPop.querySelectorAll('[data-remove]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          removeCustomColor(btn.getAttribute('data-remove'));
+          render();
+          place();
+        });
+      });
+      colorPop.querySelector('.cp-native').addEventListener('change', function (e) {
+        var hex = String(e.target.value || '').toLowerCase();
+        if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+        addCustomColor(hex);
+        closeColorPopover();
+        onPick(hex);
+      });
+    }
+
+    function place() {
+      var r = anchor.getBoundingClientRect();
+      var w = colorPop.offsetWidth;
+      var h = colorPop.offsetHeight;
+      var vw = document.documentElement.clientWidth;
+      var left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2));
+      var top = r.top - h - 10;
+      if (top < 8) top = Math.min(window.innerHeight - h - 8, r.bottom + 10);
+      colorPop.style.left = Math.round(left) + 'px';
+      colorPop.style.top = Math.round(Math.max(8, top)) + 'px';
+    }
+
+    colorPop = document.createElement('div');
+    colorPop.className = 'color-pop';
+    colorPop.setAttribute('role', 'dialog');
+    colorPop.setAttribute('aria-label', tr('changeColor'));
+    colorPop.tabIndex = -1;
+    colorPopAnchor = anchor;
+    document.body.appendChild(colorPop);
+    render();
+    place();
+    /* Focus the current color if it is listed; otherwise the panel itself, so no other swatch looks selected */
+    (colorPop.querySelector('.cp-sw.is-active') || colorPop).focus({ preventScroll: true });
+  }
+
   function renderDock() {
     if (!state.graph) return;
     if (state.selectedNodeId) {
       var node = state.graph.nodes.find(function (n) { return n.id === state.selectedNodeId; });
       if (node) {
         var m = (state.metrics && state.metrics.byId.get(String(node.id))) || { degree: 0, inDegree: 0, outDegree: 0, betweenness: 0 };
-        var swatches = IO.PALETTE.map(function (p) {
-          var act = (node.color || '').toLowerCase() === p.hex.toLowerCase();
-          return '<button type="button" class="swatch' + (act ? ' is-active' : '') + '" data-color="' + p.hex + '" style="background:' + p.hex + '" aria-label="' + p.key + '"></button>';
-        }).join('');
+        var nodeCol = IO.sanitizeColor(node.color, '#2b62a0');
+        var colorChip = '<button type="button" id="dock-color" class="color-chip" aria-haspopup="dialog" aria-label="' + escAttr(tr('changeColor')) + '" title="' + escAttr(tr('changeColor')) + '">' +
+          '<i style="background:' + escAttr(nodeCol) + '"></i>' +
+          '<svg viewBox="0 0 10 6" width="9" height="6" aria-hidden="true"><path d="M1 1 L5 5 L9 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</button>';
 
         var statText = state.graph.directed
           ? (tr('inShort') + ':' + m.inDegree + ' ' + tr('outShort') + ':' + m.outDegree + ' ' + tr('betShort') + ':' + m.betweenness.toFixed(1).replace(/\.0$/, ''))
@@ -1651,7 +1788,7 @@
           '<div class="dock-inner">' +
             '<input id="dock-node-label" class="dock-input" value="' + escAttr(node.label) + '" placeholder="' + escAttr(tr('labelPlaceholder')) + '">' +
             '<input id="dock-node-group" class="dock-input is-sm" value="' + escAttr(node.group || '') + '" placeholder="' + escAttr(tr('groupPlaceholder')) + '">' +
-            '<div class="swatch-row">' + swatches + '</div>' +
+            colorChip +
             '<span class="dock-stat">' + statText + '</span>' +
             '<button type="button" id="dock-mute" class="dock-btn' + (node.muted ? ' is-mute-on' : '') + '">' + (node.muted ? '↺ ' + tr('unmute') : '◌ ' + tr('mute')) + '</button>' +
             '<button type="button" id="dock-del-node" class="dock-btn is-danger">' + tr('delete') + '</button>' +
@@ -1684,9 +1821,10 @@
           if (rowGrp && document.activeElement !== rowGrp) rowGrp.value = node.group;
           saveCurrentWorkspace({ forkSample: true });
         });
-        selectionDock.querySelectorAll('.swatch').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            node.color = btn.getAttribute('data-color');
+        document.getElementById('dock-color').addEventListener('click', function (e) {
+          e.stopPropagation();
+          openColorPopover(e.currentTarget, node.color, function (hex) {
+            node.color = hex;
             rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
           });
         });
@@ -1817,7 +1955,7 @@
         var mut = n.muted ? ' is-muted' : '';
         var safeCol = IO.sanitizeColor(n.color, '#2b62a0');
         return '<div class="row-item' + sel + mut + '" data-nid="' + escAttr(n.id) + '">' +
-          '<button type="button" class="row-color-dot" data-cycle-color="' + escAttr(n.id) + '" style="background:' + escAttr(safeCol) + '" title="' + escAttr(tr('changeColor')) + '"></button>' +
+          '<button type="button" class="row-color-dot" data-cycle-color="' + escAttr(n.id) + '" style="background:' + escAttr(safeCol) + '" title="' + escAttr(tr('changeColor')) + '" aria-label="' + escAttr(tr('changeColor')) + '" aria-haspopup="dialog"></button>' +
           '<div class="row-fields">' +
             '<input class="row-input" data-edit-label="' + escAttr(n.id) + '" value="' + escAttr(n.label) + '">' +
             '<input class="row-input row-group" data-edit-group="' + escAttr(n.id) + '" value="' + escAttr(n.group || '') + '" placeholder="' + escAttr(tr('groupPlaceholder')) + '">' +
@@ -1846,9 +1984,10 @@
           var id = btn.getAttribute('data-cycle-color');
           var n = state.graph.nodes.find(function (x) { return x.id === id; });
           if (!n) return;
-          var idx = IO.PALETTE.findIndex(function (p) { return p.hex.toLowerCase() === (n.color || '').toLowerCase(); });
-          n.color = IO.PALETTE[(idx + 1) % IO.PALETTE.length].hex;
-          rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
+          openColorPopover(btn, n.color, function (hex) {
+            n.color = hex;
+            rebuildGraphRender({ preservePositions: true, save: true, forkSample: true });
+          });
         });
       });
 
@@ -2528,6 +2667,14 @@
       toggleSettings();
     });
 
+    document.addEventListener('pointerdown', function (e) {
+      if (!colorPop) return;
+      if (colorPop.contains(e.target)) return;
+      if (colorPopAnchor && colorPopAnchor.contains(e.target)) return;
+      closeColorPopover();
+    }, true);
+    window.addEventListener('resize', closeColorPopover);
+
     document.addEventListener('click', function (e) {
       if (state.presetMenuOpen && !e.target.closest('.preset-floating')) togglePresetMenu(false);
       if (state.settingsOpen && !e.target.closest('#settings-popover') && !e.target.closest('#btn-settings')) toggleSettings(false);
@@ -2679,6 +2826,10 @@
       if (global.WorkshopSlides && global.WorkshopSlides.isOpen()) return;
       if (modalBackdrop.classList.contains('is-open')) {
         if (e.key === 'Escape') closeModal();
+        return;
+      }
+      if (colorPop) {
+        if (e.key === 'Escape') { e.preventDefault(); closeColorPopover(); }
         return;
       }
 

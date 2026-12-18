@@ -19,7 +19,13 @@
     { key: 'purple', hex: '#8a4f9e', tint: '#ecddf5', ink: '#3b1550' },
     { key: 'coral',  hex: '#b03f2b', tint: '#fadcd6', ink: '#6e190c' },
     { key: 'amber',  hex: '#9e6714', tint: '#f6e7c6', ink: '#5d3904' },
-    { key: 'teal',   hex: '#1f7a7a', tint: '#d4efef', ink: '#0e3d3d' }
+    { key: 'teal',   hex: '#1f7a7a', tint: '#d4efef', ink: '#0e3d3d' },
+    { key: 'pink',   hex: '#b0436e', tint: '#f6dce6', ink: '#5c1534' },
+    { key: 'navy',   hex: '#2c3e75', tint: '#dde2f1', ink: '#121c3d' },
+    { key: 'olive',  hex: '#6a7420', tint: '#e8ecd0', ink: '#2f340b' },
+    { key: 'orange', hex: '#b8561a', tint: '#f8e0cf', ink: '#5c2608' },
+    { key: 'brown',  hex: '#7a4b2e', tint: '#eee0d6', ink: '#3a2111' },
+    { key: 'gray',   hex: '#626259', tint: '#e6e6e1', ink: '#26261f' }
   ];
 
   function hashString(str) {
