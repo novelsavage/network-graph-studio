@@ -37,16 +37,16 @@
             </svg>
           </button>
 
-          <input type="text" id="preset-rename-input" class="preset-rename-input" aria-label="グラフ名を変更" maxlength="48" spellcheck="false">
+          <input data-i18n-tip="tipRename" type="text" id="preset-rename-input" class="preset-rename-input" aria-label="グラフ名を変更" maxlength="48" spellcheck="false">
 
-          <button type="button" id="btn-rename-graph" class="preset-rename-btn" title="グラフ名を変更" aria-label="グラフ名を変更">
+          <button data-i18n-tip="tipRename" type="button" id="btn-rename-graph" class="preset-rename-btn" title="グラフ名を変更" aria-label="グラフ名を変更">
             <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12.6 2.8 L15.2 5.4 L6.4 14.2 L3 15 L3.8 11.6 Z"/>
             </svg>
           </button>
         </div>
 
-        <button type="button" id="btn-new-canvas" class="new-canvas-btn" title="新しいキャンバス（ゼロから作る）" aria-label="新しいキャンバスを作成">
+        <button data-i18n-tip="tipNewCanvas" type="button" id="btn-new-canvas" class="new-canvas-btn" title="新しいキャンバス（ゼロから作る）" aria-label="新しいキャンバスを作成">
           <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
             <path d="M10 4.2 V15.8 M4.2 10 H15.8"/>
           </svg>
@@ -58,7 +58,7 @@
     </div>
 
     <!-- Top-Right: Live-Rendered Slide 01 Thumbnail & Play Trigger -->
-    <div role="button" tabindex="0" id="slide-trigger" class="slide-trigger" aria-label="スライドを再生 (P)" title="ワークショップスライドを再生 (P)">
+    <div data-i18n-tip="tipPlay" role="button" tabindex="0" id="slide-trigger" class="slide-trigger" aria-label="スライドを再生 (P)" title="ワークショップスライドを再生 (P)">
       <div class="st-thumb" id="st-thumb" aria-hidden="true">
         <div class="st-live-stage" id="st-live-stage" inert></div>
         <span class="st-play-pill">
@@ -70,7 +70,7 @@
 
     <!-- Right Floating Rail: Upload / Download / Data Table Toggle / Language -->
     <nav class="right-rail" id="right-rail" aria-label="Data actions">
-      <button type="button" id="btn-import" class="rail-btn" title="ファイルをアップロード (GEXF / GraphML / CSV / JSON)">
+      <button data-i18n-tip="tipUpload" type="button" id="btn-import" class="rail-btn" title="ファイルをアップロード (GEXF / GraphML / CSV / JSON)">
         <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M11 14.5 V4.5"/>
           <path d="M6.8 8.5 L11 4.3 L15.2 8.5"/>
@@ -79,7 +79,7 @@
         <span data-i18n="uploadBtn">アップロード</span>
       </button>
 
-      <button type="button" id="btn-export" class="rail-btn is-accent" title="互換形式でダウンロード (GEXF / GraphML / CSV / JSON / PNG)">
+      <button data-i18n-tip="tipDownload" type="button" id="btn-export" class="rail-btn is-accent" title="互換形式でダウンロード (GEXF / GraphML / CSV / JSON / PNG)">
         <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M11 4.5 V14.5"/>
           <path d="M6.8 10.5 L11 14.7 L15.2 10.5"/>
@@ -90,7 +90,7 @@
 
       <span class="rail-sep" aria-hidden="true"></span>
 
-      <button type="button" id="btn-table-toggle" class="rail-btn" aria-expanded="false" title="点と線のデータ表を開く / 閉じる">
+      <button data-i18n-tip="tipTable" type="button" id="btn-table-toggle" class="rail-btn" aria-expanded="false" title="点と線のデータ表を開く / 閉じる">
         <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="16" height="14" rx="2.5"/>
           <line x1="3" y1="9" x2="19" y2="9"/>
@@ -116,7 +116,7 @@
 
     <!-- Main Interactive Canvas Area (100% Full Viewport) -->
     <main class="stage-wrap" id="canvas-wrap">
-      <svg id="graph-svg" class="graph-svg" role="application" aria-label="Interactive network graph canvas"></svg>
+      <svg data-i18n-tip="tipCanvas" id="graph-svg" class="graph-svg" aria-label="ネットワーク図の編集キャンバス"></svg>
 
       <!-- Subtle Empty Canvas Onboarding Hint -->
       <div id="empty-canvas-hint" class="empty-canvas-hint" aria-hidden="true">
@@ -141,7 +141,7 @@
       <!-- Bottom-Center: Discord Whiteboard-style Floating Tool & View Dock -->
       <div class="wb-dock-wrap" id="wb-dock-wrap">
         <!-- Settings Popover (Directed/Undirected, Size Mapping, Legend, Stats) -->
-        <div id="settings-popover" class="settings-popover" aria-hidden="true" inert role="dialog" aria-label="詳細設定">
+        <div data-i18n-tip="tipSettingsPanel" id="settings-popover" class="settings-popover" aria-hidden="true" inert role="dialog" aria-label="詳細設定">
           <div class="sp-head">
             <span class="sp-title" data-i18n="settingsTitle">詳細設定</span>
             <span class="sp-stats" id="sp-stats">点 5 · 線 5 · 密度 25% · 島 1</span>
@@ -172,11 +172,11 @@
             <span class="sp-label" data-i18n="legendHeading">凡例（PNG/SVG ダウンロードに反映）</span>
             <div class="sp-leg-row">
               <span class="sp-leg-dot"></span>
-              <input id="legend-node" class="sp-leg-input" type="text" aria-label="点の意味" spellcheck="false">
+              <input data-i18n-tip="tipLegendNode" id="legend-node" class="sp-leg-input" type="text" aria-label="点の意味" spellcheck="false">
             </div>
             <div class="sp-leg-row">
               <span class="sp-leg-glyph" id="legend-line-glyph">→</span>
-              <input id="legend-edge" class="sp-leg-input" type="text" aria-label="線の意味" spellcheck="false">
+              <input data-i18n-tip="tipLegendEdge" id="legend-edge" class="sp-leg-input" type="text" aria-label="線の意味" spellcheck="false">
             </div>
           </div>
         </div>
@@ -184,13 +184,13 @@
         <div class="wb-dock" role="toolbar" aria-label="Whiteboard controls">
           <!-- Group 0: Undo / Redo -->
           <div class="wb-group" role="group" aria-label="History">
-            <button type="button" id="btn-undo" class="wb-btn wb-icon-only" title="元に戻す (Ctrl+Z)" aria-label="元に戻す (Ctrl+Z)" disabled>
+            <button data-i18n-tip="tipUndo" type="button" id="btn-undo" class="wb-btn wb-icon-only" title="元に戻す (Ctrl+Z)" aria-label="元に戻す (Ctrl+Z)" disabled>
               <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M8 5.5 L4 9.5 L8 13.5"/>
                 <path d="M4.5 9.5 H13 a4.5 4.5 0 0 1 0 9 H9.5"/>
               </svg>
             </button>
-            <button type="button" id="btn-redo" class="wb-btn wb-icon-only" title="やり直す (Ctrl+Shift+Z)" aria-label="やり直す (Ctrl+Shift+Z)" disabled>
+            <button data-i18n-tip="tipRedo" type="button" id="btn-redo" class="wb-btn wb-icon-only" title="やり直す (Ctrl+Shift+Z)" aria-label="やり直す (Ctrl+Shift+Z)" disabled>
               <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M14 5.5 L18 9.5 L14 13.5"/>
                 <path d="M17.5 9.5 H9 a4.5 4.5 0 0 0 0 9 H12.5"/>
@@ -202,14 +202,14 @@
 
           <!-- Group 1: Creation & Selection Tools -->
           <div class="wb-group" role="group" aria-label="Edit tools">
-            <button type="button" class="wb-btn is-active" data-mode="select" title="選択・移動 (V)">
+            <button data-i18n-tip="tipSelect" type="button" class="wb-btn is-active" data-mode="select" title="選択・移動 (V)">
               <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 3.5 L16.8 11.2 L11.5 12.6 L8.6 17.8 Z"/>
               </svg>
               <span data-i18n="modeSelect">選択</span>
             </button>
 
-            <button type="button" class="wb-btn" data-mode="add" title="キャンバスをクリックして点を追加 (A)">
+            <button data-i18n-tip="tipAdd" type="button" class="wb-btn" data-mode="add" title="キャンバスをクリックして点を追加 (A)">
               <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
                 <circle cx="10" cy="11" r="6"/>
                 <path d="M10 8.2 V13.8 M7.2 11 H12.8"/>
@@ -218,7 +218,7 @@
               <span data-i18n="modeAdd">点追加</span>
             </button>
 
-            <button type="button" class="wb-btn" data-mode="connect" title="2つの点をつないで線を引く (C)">
+            <button data-i18n-tip="tipConnect" type="button" class="wb-btn" data-mode="connect" title="2つの点をつないで線を引く (C)">
               <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="5.2" cy="16.2" r="2.7"/>
                 <circle cx="16.8" cy="5.8" r="2.7"/>
@@ -233,7 +233,7 @@
 
           <!-- Group 2: Visual View / Layout Switcher with Intuitive Icons -->
           <div class="wb-group" role="group" aria-label="View layout">
-            <button type="button" class="wb-btn is-active" data-layout="force" title="力学ビュー：つながる点同士が引き合い、塊（クラスター）が浮かぶ">
+            <button data-i18n-tip="tipForce" type="button" class="wb-btn is-active" data-layout="force" title="力学ビュー：つながる点同士が引き合い、塊（クラスター）が浮かぶ">
               <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
                 <line x1="11" y1="11" x2="5" y2="6.5"/>
                 <line x1="11" y1="11" x2="17" y2="7"/>
@@ -248,7 +248,7 @@
               <span data-i18n="viewForce">力学</span>
             </button>
 
-            <button type="button" class="wb-btn" data-layout="circle" title="円形ビュー：全員を円周上に均等配置し、全体のつながりを俯瞰">
+            <button data-i18n-tip="tipCircle" type="button" class="wb-btn" data-layout="circle" title="円形ビュー：全員を円周上に均等配置し、全体のつながりを俯瞰">
               <svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                 <circle cx="11" cy="11" r="7.2" stroke-dasharray="2.5 2.5" opacity="0.5"/>
                 <circle cx="11" cy="3.8" r="2" fill="currentColor" stroke="none"/>
@@ -260,7 +260,7 @@
               <span data-i18n="viewCircle">円形</span>
             </button>
 
-            <button type="button" class="wb-btn" data-layout="grid" title="格子ビュー：規則正しいグリッドに整列して比較">
+            <button data-i18n-tip="tipGrid" type="button" class="wb-btn" data-layout="grid" title="格子ビュー：規則正しいグリッドに整列して比較">
               <svg viewBox="0 0 22 22" width="20" height="20" fill="currentColor" aria-hidden="true">
                 <circle cx="5.5" cy="5.5" r="2"/>
                 <circle cx="11" cy="5.5" r="2"/>
@@ -280,13 +280,13 @@
 
           <!-- Group 3: Fit & Detailed Settings -->
           <div class="wb-group" role="group" aria-label="View utilities">
-            <button type="button" id="btn-fit" class="wb-btn wb-icon-only" title="全体を表示 (0)" aria-label="全体を表示">
+            <button data-i18n-tip="tipFit" type="button" id="btn-fit" class="wb-btn wb-icon-only" title="全体を表示 (0)" aria-label="全体を表示">
               <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
                 <path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3"/>
               </svg>
             </button>
 
-            <button type="button" id="btn-settings" class="wb-btn" aria-expanded="false" aria-controls="settings-popover" title="詳細設定（有向/無向・サイズ・凡例）">
+            <button data-i18n-tip="tipSettings" type="button" id="btn-settings" class="wb-btn" aria-expanded="false" aria-controls="settings-popover" title="詳細設定（有向/無向・サイズ・凡例）">
               <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="3"/>
                 <path d="M19.4 13.5a1.6 1.6 0 0 0 .3 1.8l.1.1a1.9 1.9 0 0 1-2.7 2.7l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V19.4a1.9 1.9 0 0 1-3.8 0v-.2a1.6 1.6 0 0 0-1.1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a1.9 1.9 0 0 1-2.7-2.7l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H2.6a1.9 1.9 0 0 1 0-3.8h.2a1.6 1.6 0 0 0 1.5-1.1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a1.9 1.9 0 0 1 2.7-2.7l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V2.6a1.9 1.9 0 0 1 3.8 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a1.9 1.9 0 0 1 2.7 2.7l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1h.2a1.9 1.9 0 0 1 0 3.8h-.2a1.6 1.6 0 0 0-1.5 1Z"/>
@@ -304,7 +304,7 @@
             <strong class="dd-head-title" data-i18n="tableTitle">データ表（グラフと同期）</strong>
             <span class="dd-head-stats" id="dd-stats">点 5 · 線 5 · 島 1</span>
           </div>
-          <button type="button" id="dd-close" class="icon-close" title="データ表を閉じる" aria-label="データ表を閉じる">✕</button>
+          <button data-i18n-tip="tipCloseTable" type="button" id="dd-close" class="icon-close" title="データ表を閉じる" aria-label="データ表を閉じる">✕</button>
         </div>
 
         <div class="dd-tabs" role="tablist">
@@ -336,7 +336,7 @@
     <div class="modal-card" id="modal-card">
       <div class="modal-head">
         <h2 id="modal-title" class="modal-title"></h2>
-        <button type="button" id="modal-close" class="icon-close" aria-label="閉じる">✕</button>
+        <button data-i18n-tip="tipClose" type="button" id="modal-close" class="icon-close" aria-label="閉じる">✕</button>
       </div>
       <div id="modal-body" class="modal-body"></div>
     </div>
@@ -360,24 +360,24 @@
     </div>
 
     <nav id="slide-hud" aria-label="Slide controls">
-      <button type="button" class="sh-btn" id="sh-prev" title="前へ (←)" aria-label="前へ">←</button>
-      <button type="button" class="sh-counter" id="sh-counter" title="スライド一覧 (O)">
+      <button data-i18n-tip="tipPrev" type="button" class="sh-btn" id="sh-prev" title="前へ (←)" aria-label="前へ">←</button>
+      <button data-i18n-tip="tipAllSlides" type="button" class="sh-counter" id="sh-counter" title="スライド一覧 (O)">
         <span id="sh-cur">01</span><span class="sh-sep">/</span><span id="sh-total">08</span>
       </button>
-      <button type="button" class="sh-btn" id="sh-next" title="次へ (→ / Space)" aria-label="次へ">→</button>
+      <button data-i18n-tip="tipNext" type="button" class="sh-btn" id="sh-next" title="次へ (→ / Space)" aria-label="次へ">→</button>
       <span class="sh-div" aria-hidden="true"></span>
-      <button type="button" class="sh-btn sh-text" id="sh-overview" title="一覧 (O)"><span data-i18n="slOverview">一覧</span> <kbd>O</kbd></button>
-      <button type="button" class="sh-btn sh-text" id="sh-fs" title="全画面 (F)"><span data-i18n="slFs">全画面</span> <kbd>F</kbd></button>
+      <button data-i18n-tip="tipOverview" type="button" class="sh-btn sh-text" id="sh-overview" title="一覧 (O)"><span data-i18n="slOverview">一覧</span> <kbd>O</kbd></button>
+      <button data-i18n-tip="tipFullscreen" type="button" class="sh-btn sh-text" id="sh-fs" title="全画面 (F)"><span data-i18n="slFs">全画面</span> <kbd>F</kbd></button>
       <button type="button" class="sh-btn sh-text sh-mono" id="sh-lang">JP / EN</button>
-      <button type="button" class="sh-btn sh-text sh-close" id="sh-close" title="ツールへ戻る (Esc)"><span data-i18n="slBack">ツールへ</span> <kbd>Esc</kbd></button>
+      <button data-i18n-tip="tipBack" type="button" class="sh-btn sh-text sh-close" id="sh-close" title="ツールへ戻る (Esc)"><span data-i18n="slBack">ツールへ</span> <kbd>Esc</kbd></button>
     </nav>
 
     <!-- Slide Overview Grid Modal -->
     <div id="slide-ov" class="slide-ov" aria-hidden="true" inert>
       <div class="slide-ov-inner">
         <div class="slide-ov-head">
-          <h3 id="slide-ov-title">全7フレーム一覧</h3>
-          <button type="button" id="slide-ov-close" class="icon-close" aria-label="閉じる">✕</button>
+          <h3 id="slide-ov-title" data-i18n="slOverviewTitle">全7フレーム一覧</h3>
+          <button data-i18n-tip="tipClose" type="button" id="slide-ov-close" class="icon-close" aria-label="閉じる">✕</button>
         </div>
         <div id="slide-ov-grid" class="slide-ov-grid"></div>
       </div>

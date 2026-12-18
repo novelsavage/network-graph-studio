@@ -31,6 +31,36 @@
       downloadBtn: 'ダウンロード',
       tableBtn: 'データ表',
       helpBtn: '使い方',
+      tipRename: 'グラフ名を変更',
+      tipNewCanvas: '新しいキャンバス（ゼロから作る）',
+      tipPlay: 'ワークショップスライドを再生 (P)',
+      tipUpload: 'ファイルをアップロード (GEXF / GraphML / CSV / JSON)',
+      tipDownload: '互換形式でダウンロード (GEXF / GraphML / CSV / JSON / PNG)',
+      tipTable: '点と線のデータ表を開く / 閉じる',
+      tipCanvas: 'ネットワーク図の編集キャンバス',
+      tipSettingsPanel: '詳細設定',
+      tipLegendNode: '点の意味',
+      tipLegendEdge: '線の意味',
+      tipUndo: '元に戻す (Ctrl+Z)',
+      tipRedo: 'やり直す (Ctrl+Shift+Z)',
+      tipSelect: '選択・移動 (V)',
+      tipAdd: 'キャンバスをクリックして点を追加 (A)',
+      tipConnect: '2つの点をつないで線を引く (C)',
+      tipForce: '力学ビュー：つながる点同士が引き合い、塊（クラスター）が浮かぶ',
+      tipCircle: '円形ビュー：全員を円周上に均等配置し、全体のつながりを俯瞰',
+      tipGrid: '格子ビュー：規則正しいグリッドに整列して比較',
+      tipFit: '全体を表示 (0)',
+      tipSettings: '詳細設定（有向/無向・サイズ・凡例）',
+      tipCloseTable: 'データ表を閉じる',
+      tipClose: '閉じる',
+      tipPrev: '前へ (←)',
+      tipAllSlides: 'スライド一覧 (O)',
+      tipNext: '次へ (→ / Space)',
+      tipOverview: '一覧 (O)',
+      tipFullscreen: '全画面 (F)',
+      tipBack: 'ツールへ戻る (Esc)',
+      toastParseError: '読み込めませんでした',
+      toastSampleFailed: 'サンプルファイルを読み込めませんでした。通信状態を確かめてください',
       helpTitle: '使い方',
       tableTitle: 'データ表（グラフと同期）',
       dropTitle: 'ファイルをドロップしてアップロード',
@@ -48,6 +78,7 @@
       slOverview: '一覧',
       slFs: '全画面',
       slBack: 'ツールへ',
+      slOverviewTitle: '全7フレーム一覧',
       thumbPlay: '再生 · 7',
       createBlankTitle: 'ゼロから作る',
       createBlankSub: '新しいグラフを作成（ブラウザに自動保存）',
@@ -138,6 +169,36 @@
       downloadBtn: 'Download',
       tableBtn: 'Data Table',
       helpBtn: 'Help',
+      tipRename: 'Rename graph',
+      tipNewCanvas: 'New canvas (start from scratch)',
+      tipPlay: 'Play the workshop slides (P)',
+      tipUpload: 'Upload a file (GEXF / GraphML / CSV / JSON)',
+      tipDownload: 'Download in a common format (GEXF / GraphML / CSV / JSON / PNG)',
+      tipTable: 'Open / close the data table',
+      tipCanvas: 'Network graph editing canvas',
+      tipSettingsPanel: 'Settings',
+      tipLegendNode: 'What a point means',
+      tipLegendEdge: 'What a line means',
+      tipUndo: 'Undo (Ctrl+Z)',
+      tipRedo: 'Redo (Ctrl+Shift+Z)',
+      tipSelect: 'Select and move (V)',
+      tipAdd: 'Click the canvas to add a point (A)',
+      tipConnect: 'Click two points to draw a line (C)',
+      tipForce: 'Force view: connected points pull together and groups appear',
+      tipCircle: 'Circle view: points sit evenly on a circle to show all ties at once',
+      tipGrid: 'Grid view: points line up on a grid for comparison',
+      tipFit: 'Fit to screen (0)',
+      tipSettings: 'Settings (direction, size, legend)',
+      tipCloseTable: 'Close the data table',
+      tipClose: 'Close',
+      tipPrev: 'Previous (←)',
+      tipAllSlides: 'All slides (O)',
+      tipNext: 'Next (→ / Space)',
+      tipOverview: 'Overview (O)',
+      tipFullscreen: 'Full screen (F)',
+      tipBack: 'Back to the tool (Esc)',
+      toastParseError: 'Could not open the file',
+      toastSampleFailed: 'Could not load the sample files. Please check your connection.',
       helpTitle: 'How to Use',
       tableTitle: 'Live Data Table',
       dropTitle: 'Drop files to upload network',
@@ -155,6 +216,7 @@
       slOverview: 'Grid',
       slFs: 'Full',
       slBack: 'Workbench',
+      slOverviewTitle: 'All 7 Slides',
       thumbPlay: 'Play · 7',
       createBlankTitle: 'Start from Scratch',
       createBlankSub: 'New empty canvas (auto-saved locally)',
@@ -237,6 +299,7 @@
 
   var STORAGE_KEY = 'netgraph_studio_workspaces_v1';
   var CUSTOM_COLORS_KEY = 'netgraph_studio_custom_colors_v1';
+  var LANG_KEY = 'netgraph_studio_lang_v1';
   var CUSTOM_COLORS_MAX = 12;
 
   var state = {
@@ -2403,6 +2466,27 @@
     modalReturnFocus = null;
   }
 
+  var PARSE_ERRORS_JA = {
+    'Empty input': 'ファイルが空です',
+    'Empty CSV': 'CSV が空です',
+    'HTML files are not supported': 'HTML ファイルは読み込めません',
+    'No valid network data found': '点と線のデータが見つかりません',
+    'Unrecognized file format (expected node/edge pairs)': '形式が分かりません（点と線のペアが必要です）',
+    'CSV contains no valid node rows': 'CSV に点の行がありません',
+    'CSV contains no valid edge rows': 'CSV に線の行がありません（1行目は source, target にしてください）',
+    'Unrecognized JSON graph format': 'この JSON の形式には対応していません',
+    'Invalid GEXF XML': 'GEXF の書式が壊れています',
+    'Invalid GraphML XML': 'GraphML の書式が壊れています'
+  };
+
+  function parseErrorText(err) {
+    var msg = String((err && err.message) || err || '');
+    if (state.lang !== 'ja') return msg;
+    if (PARSE_ERRORS_JA[msg]) return PARSE_ERRORS_JA[msg];
+    if (err && err.name === 'SyntaxError') return 'JSON の書式が壊れています';
+    return msg;
+  }
+
   /* File names like "5人メンション_20261218-1430.gexf", so several downloads stay tellable apart */
   function downloadName(suffix) {
     var title = state.graph ? pickBi(state.graph.title) : '';
@@ -2691,7 +2775,7 @@
           applyImportedFiles([{ name: 'week12-mentions.gexf', text: txt }]);
           closeModal();
         })
-        .catch(function () { loadPreset('mentions'); closeModal(); });
+        .catch(function () { showToast(tr('toastSampleFailed'), { duration: 6000 }); });
     });
 
     document.getElementById('imp-sample-csv').addEventListener('click', function () {
@@ -2704,7 +2788,7 @@
           { name: 'week12-edges.csv', text: arr[1] }
         ]);
         closeModal();
-      }).catch(function () { loadPreset('mentions'); closeModal(); });
+      }).catch(function () { showToast(tr('toastSampleFailed'), { duration: 6000 }); });
     });
   }
 
@@ -2742,7 +2826,7 @@
       historyReset();
       showToast(tr('toastLoaded') + ' (' + res.format.toUpperCase() + ' · ' + state.graph.nodes.length + ' nodes)');
     } catch (err) {
-      showToast('Parse error: ' + err.message);
+      showToast(tr('toastParseError') + ': ' + parseErrorText(err), { duration: 6000 });
     }
   }
 
@@ -2782,6 +2866,12 @@
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       el.textContent = tr(el.getAttribute('data-i18n'));
     });
+    /* Tooltips and screen-reader names follow the language too */
+    document.querySelectorAll('[data-i18n-tip]').forEach(function (el) {
+      var txt = tr(el.getAttribute('data-i18n-tip'));
+      if (el.hasAttribute('title')) el.setAttribute('title', txt);
+      if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', txt);
+    });
     document.getElementById('st-play-label').textContent = tr('thumbPlay');
     btnHelp.title = tr('helpBtn') + ' (?)';
     btnHelp.setAttribute('aria-label', tr('helpBtn') + ' (?)');
@@ -2798,6 +2888,7 @@
 
   function toggleLang() {
     state.lang = state.lang === 'ja' ? 'en' : 'ja';
+    try { if (global.localStorage) global.localStorage.setItem(LANG_KEY, state.lang); } catch (_) { /* ignore */ }
     applyLanguage();
   }
 
@@ -3136,7 +3227,12 @@
     }
 
     applyLanguage();
-    if (params.get('lang') === 'en') toggleLang();
+    /* ?lang=en / ?lang=ja wins; otherwise reuse the language chosen last time in this browser */
+    var wantLang = params.get('lang');
+    if (wantLang !== 'ja' && wantLang !== 'en') {
+      try { wantLang = global.localStorage && global.localStorage.getItem(LANG_KEY); } catch (_) { wantLang = null; }
+    }
+    if ((wantLang === 'ja' || wantLang === 'en') && wantLang !== state.lang) toggleLang();
     if (params.get('drawer') === '1') toggleDrawer(true);
     if (params.get('settings') === '1') toggleSettings(true);
     if (params.get('presets') === '1') togglePresetMenu(true);
