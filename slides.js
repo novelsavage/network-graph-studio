@@ -690,7 +690,6 @@
               '</figure>' +
               '<figure class="case-pair-fig" data-in="pop" data-delay="160">' +
                 '<video id="s04-video" class="case-video" src="assets/case-tikitaka.mp4" poster="assets/case-tikitaka-poster.jpg" muted loop playsinline preload="metadata" aria-label="FC Barcelona tiki-taka footage"></video>' +
-                '<figcaption>' + t('実際のパス回し（クリックで一時停止）', 'The real passing (click to pause)') + '</figcaption>' +
               '</figure>' +
             '</div>' +
             '<div class="case-foot" data-in="rise" data-delay="220">' +
@@ -700,7 +699,7 @@
               '</div>' +
               '<div class="case-foot-text">' +
                 '<p class="case-point">' +
-                  t('2009/10 シーズン、レアル・マドリード戦の FCバルセロナ。得点表には出ない、中央の <strong>Xavi</strong> と <strong>Busquets</strong> が攻撃の巨大なハブになっていることが一目で分かる。',
+                  t('2009/10 シーズン、レアル・マドリード戦の FCバルセロナ。得点表には出ない、中央の <strong>シャビ</strong> と <strong>ブスケツ</strong> が攻撃の巨大なハブになっていることが一目で分かる。',
                     'FC Barcelona vs Real Madrid, 2009/10. Invisible in a goals table, <strong>Xavi</strong> and <strong>Busquets</strong> stand out instantly as the team’s structural hubs.') +
                 '</p>' +
                 '<p class="case-cite">Network: Buldú, Busquets, Echegoyen &amp; Seirul·lo (2019), Scientific Reports 9:13602 (CC BY 4.0) · ' +
