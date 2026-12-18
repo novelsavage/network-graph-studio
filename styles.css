@@ -1579,6 +1579,17 @@ button, input, select, textarea {
   gap: 14px;
 }
 
+/* Help modal */
+.help-body { display: flex; flex-direction: column; gap: 18px; font-size: 13.5px; line-height: 1.7; color: var(--ink); }
+.help-sec h3 { margin: 0 0 6px; padding-bottom: 4px; font-size: 14.5px; font-weight: 800; border-bottom: 1px solid var(--rule); }
+.help-sec ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.help-sec b { font-weight: 800; }
+.help-sec code { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border-radius: 5px; background: var(--surface-2); }
+.help-sec kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; line-height: 1.6; text-align: center; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); }
+.help-keys { width: 100%; border-collapse: collapse; }
+.help-keys td { padding: 5px 8px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.help-keys td:first-child { width: 42%; white-space: nowrap; }
+
 .io-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
 .io-card {

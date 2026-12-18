@@ -100,6 +100,15 @@
         <span class="rail-count" id="rail-count">5</span>
       </button>
 
+      <button type="button" id="btn-help" class="rail-btn" title="使い方 (?)" aria-label="使い方 (?)">
+        <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="M8.7 8.6 a2.4 2.4 0 0 1 4.6 0.9 c0 1.6 -2.3 2.1 -2.3 3.4"/>
+          <line x1="11" y1="15.6" x2="11" y2="15.7"/>
+        </svg>
+        <span data-i18n="helpBtn">使い方</span>
+      </button>
+
       <button type="button" id="btn-lang" class="rail-btn is-compact" title="日本語 / English">
         <span class="rail-mono">JP / EN</span>
       </button>
@@ -360,6 +369,7 @@
   <script src="vendor/d3.min.js"></script>
   <script src="io.js"></script>
   <script src="presets.js"></script>
+  <script src="help.js"></script>
   <script src="app.js"></script>
   <script src="slides.js"></script>
 </body>

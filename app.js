@@ -30,6 +30,8 @@
       uploadBtn: 'アップロード',
       downloadBtn: 'ダウンロード',
       tableBtn: 'データ表',
+      helpBtn: '使い方',
+      helpTitle: '使い方',
       tableTitle: 'データ表（グラフと同期）',
       dropTitle: 'ファイルをドロップしてアップロード',
       sizeBy: '点の大きさ',
@@ -126,6 +128,8 @@
       uploadBtn: 'Upload',
       downloadBtn: 'Download',
       tableBtn: 'Data Table',
+      helpBtn: 'Help',
+      helpTitle: 'How to Use',
       tableTitle: 'Live Data Table',
       dropTitle: 'Drop files to upload network',
       sizeBy: 'Node Size',
@@ -262,6 +266,7 @@
   var btnTableToggle = document.getElementById('btn-table-toggle');
   var railCount = document.getElementById('rail-count');
   var btnLang = document.getElementById('btn-lang');
+  var btnHelp = document.getElementById('btn-help');
   var sizeSelect = document.getElementById('size-select');
   var legendNodeInput = document.getElementById('legend-node');
   var legendEdgeInput = document.getElementById('legend-edge');
@@ -2299,6 +2304,13 @@
     });
   }
 
+  function openHelpModal() {
+    var help = global.NetGraphHelp;
+    if (!help) return;
+    openModal(tr('helpTitle'), '<div class="help-body">' + (help[state.lang] || help.ja) + '</div>');
+    modalBody.scrollTop = 0;
+  }
+
   function openImportModal() {
     var html =
       '<div class="dropzone-box" id="modal-dropzone">' +
@@ -2427,6 +2439,8 @@
       el.textContent = tr(el.getAttribute('data-i18n'));
     });
     document.getElementById('st-play-label').textContent = tr('thumbPlay');
+    btnHelp.title = tr('helpBtn') + ' (?)';
+    btnHelp.setAttribute('aria-label', tr('helpBtn') + ' (?)');
     renderPresetMenu();
     if (state.graph && state.graph.legend) {
       legendNodeInput.value = pickBi(state.graph.legend.node);
@@ -2566,6 +2580,7 @@
     btnImport.addEventListener('click', openImportModal);
     btnExport.addEventListener('click', openExportModal);
     btnLang.addEventListener('click', toggleLang);
+    btnHelp.addEventListener('click', openHelpModal);
     btnTableToggle.addEventListener('click', function () { toggleDrawer(); });
     ddClose.addEventListener('click', function () { toggleDrawer(false); });
 
@@ -2701,6 +2716,7 @@
       else if (e.key === 'c' || e.key === 'C') setMode('connect');
       else if (e.key === 'a' || e.key === 'A') setMode('add');
       else if (e.key === '0') fitToView();
+      else if (e.key === '?') openHelpModal();
       else if (e.key === 'p' || e.key === 'P') {
         if (global.WorkshopSlides) global.WorkshopSlides.open();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -2760,6 +2776,7 @@
     onLangChange: function (fn) { state.langListeners.push(fn); },
     openExport: openExportModal,
     openImport: openImportModal,
+    openHelp: openHelpModal,
     toggleDrawer: toggleDrawer
   };
 
