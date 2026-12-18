@@ -41,7 +41,8 @@
     ])) +
     section('データ表', list([
       '右の「データ表」で、点と線を表の形で見たり直したりできます。',
-      '「テキスト編集」で <code>A, B</code> や <code>A, B, 重み</code> を1行ずつ書くと、線をまとめて作れます。'
+      '「テキスト編集」で <code>A, B</code> や <code>A, B, 重み</code> を1行ずつ書くと、線をまとめて作れます。',
+      'マウスを使わずキーボードだけで作るときも、この「テキスト編集」を使うと便利です。'
     ])) +
     section('ファイルを読み込む・保存する', list([
       '<b>アップロード</b>：GEXF・GraphML・CSV・JSON を読み込めます。画面にファイルをドラッグしても読み込めます。',
@@ -99,7 +100,8 @@
     ])) +
     section('Data Table', list([
       'Click “Data Table” on the right to see and edit points and lines as a table.',
-      'In “Text”, write <code>A, B</code> or <code>A, B, weight</code> on each line to make many lines at once.'
+      'In “Text”, write <code>A, B</code> or <code>A, B, weight</code> on each line to make many lines at once.',
+      'If you use only a keyboard (no mouse), “Text” is the easiest way to build a graph.'
     ])) +
     section('Open and save files', list([
       '<b>Upload</b>: You can open GEXF, GraphML, CSV, and JSON files. You can also drag a file onto the screen.',
