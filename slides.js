@@ -937,6 +937,12 @@
     overlayEl.setAttribute('aria-hidden', 'false');
     goTo(curIndex, { instant: true, force: true, fromOpen: true });
     if (overlayEl.focus) overlayEl.focus({ preventScroll: true });
+    /* On a phone held upright the 16:9 deck shrinks to a few pixels of text: say how to read it */
+    var vwNow = global.innerWidth || 0, vhNow = global.innerHeight || 0;
+    if (vwNow && vwNow < 700 && vhNow > vwNow && global.NetGraphApp && global.NetGraphApp.toast) {
+      global.NetGraphApp.toast(t('スライドは、パソコンか、スマホ・タブレットを横向きにして見ると読みやすくなります',
+        'Slides are easier to read on a computer, or with your phone or tablet turned sideways.'), { duration: 6500 });
+    }
 
     if (!opts.instant && !isReducedMotion() && typeof overlayEl.animate === 'function' && triggerBtn) {
       var r = triggerBtn.getBoundingClientRect();

@@ -3248,6 +3248,7 @@
     openExport: openExportModal,
     openImport: openImportModal,
     openHelp: openHelpModal,
+    toast: showToast,
     toggleDrawer: toggleDrawer
   };
 
