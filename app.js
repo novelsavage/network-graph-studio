@@ -72,6 +72,7 @@
       colorNew: '＋ 色をつくる',
       colorMineHint: '作った色はこのブラウザに残ります（最大12色）',
       colorRemove: 'マイカラーから外す',
+      toastSaveFailed: 'ブラウザに保存できませんでした。大事なグラフはダウンロードしてください',
       imgFmtTitle: 'Image · PNG / SVG（凡例・タイトル付き）',
       imgFmtDesc: 'Week 12 宿題提出（図1枚＋点と線の意味明記）やスライド貼り付けにそのまま使えます。凡例は下部「詳細」から編集できます。',
       sampleFilesDesc: 'yohman/26-2-Dataviz Week 12 Activity 1 の配布ファイルから実ファイル読込を試せます。',
@@ -175,6 +176,7 @@
       colorNew: '+ New color',
       colorMineHint: 'Colors you make stay in this browser (up to 12).',
       colorRemove: 'Remove from My colors',
+      toastSaveFailed: 'Could not save in this browser. Please download graphs you want to keep.',
       imgFmtTitle: 'Image · PNG / SVG (with Title & Legend)',
       imgFmtDesc: 'Ready for Week 12 homework submission or slides. Edit the node/edge legend from Settings below.',
       sampleFilesDesc: 'Test real file import using the Week 12 Activity 1 class sample files.',
@@ -236,6 +238,7 @@
     presetId: 'mentions',
     userGraphId: null,    /* active user-saved workspace id, or null when viewing a clean sample */
     userGraphs: [],       /* [{ id, updatedAt, graph }] persisted in localStorage */
+    graphTombstones: {},  /* { id: deletedAt } so a graph deleted in one tab is not revived by another */
     lastDeletedWorkspace: null,
     mode: 'select',       /* select | add | connect */
     layout: 'force',      /* force | circle | grid */
@@ -307,6 +310,7 @@
   var fitTimer = null;
   var enterTimer = null;
   var saveTimer = null;
+  var lastSaveWarnAt = 0;
   var shiftDragSource = null;
   var cachedMaxMetric = 1;
   var reciprocalEdgeIds = new Set();
@@ -400,28 +404,74 @@
       if (!parsed || !Array.isArray(parsed.userGraphs)) return { activeId: null, userGraphs: [] };
       var cleanList = parsed.userGraphs.filter(function (w) {
         return w && w.id && w.graph && Array.isArray(w.graph.nodes) && Array.isArray(w.graph.edges);
-      }).slice(0, 40);
+      });
+      var tomb = {};
+      if (parsed.deleted && typeof parsed.deleted === 'object') {
+        Object.keys(parsed.deleted).forEach(function (id) {
+          var t = Number(parsed.deleted[id]);
+          if (t > 0) tomb[id] = t;
+        });
+      }
       return {
         activeId: typeof parsed.activeId === 'string' ? parsed.activeId : null,
-        userGraphs: cleanList
+        userGraphs: cleanList,
+        deleted: tomb
       };
     } catch (_) {
-      return { activeId: null, userGraphs: [] };
+      return { activeId: null, userGraphs: [], deleted: {} };
     }
+  }
+
+  /* Merge what other tabs saved into this tab's list, so two open tabs never erase each other's graphs.
+     Per graph the newer updatedAt wins, except the graph this tab is editing, which this tab owns. */
+  function mergeStoredWorkspaces(stored) {
+    var tomb = {};
+    var now = Date.now();
+    [state.graphTombstones, stored.deleted || {}].forEach(function (src) {
+      Object.keys(src).forEach(function (id) {
+        if (now - src[id] < 30 * 24 * 3600 * 1000 && (!tomb[id] || src[id] > tomb[id])) tomb[id] = src[id];
+      });
+    });
+    state.graphTombstones = tomb;
+
+    var activeId = state.userGraphId;
+    var localById = {};
+    state.userGraphs.forEach(function (w) { localById[w.id] = w; });
+    var newcomers = [];
+    stored.userGraphs.forEach(function (sw) {
+      var lw = localById[sw.id];
+      if (!lw) {
+        newcomers.push(sw);
+      } else if (sw.id !== activeId && (Number(sw.updatedAt) || 0) > (Number(lw.updatedAt) || 0)) {
+        localById[sw.id] = sw;
+      }
+    });
+    var merged = newcomers.concat(state.userGraphs.map(function (w) { return localById[w.id]; }));
+    state.userGraphs = merged.filter(function (w) {
+      if (w.id === activeId) return true;
+      return !(tomb[w.id] && tomb[w.id] >= (Number(w.updatedAt) || 0));
+    });
   }
 
   function persistWorkspacesNow() {
     try {
       if (!global.localStorage) return;
+      mergeStoredWorkspaces(loadWorkspacesFromStorage());
       var activeId = state.userGraphId ? ('user:' + state.userGraphId) : (state.presetId ? ('preset:' + state.presetId) : null);
       var payload = {
         version: 1,
         activeId: activeId,
-        userGraphs: state.userGraphs
+        userGraphs: state.userGraphs,
+        deleted: state.graphTombstones
       };
       global.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (_) {
-      /* Storage disabled or quota exceeded; continue gracefully in memory */
+      /* Storage disabled or quota exceeded: keep working in memory, but tell the student once in a while */
+      if (Date.now() - lastSaveWarnAt > 15000) {
+        lastSaveWarnAt = Date.now();
+        /* Defer so a routine toast fired by the same action does not hide this warning */
+        setTimeout(function () { showToast(tr('toastSaveFailed'), { duration: 6500 }); }, 0);
+      }
     }
   }
 
@@ -547,6 +597,7 @@
     var idx = state.userGraphs.findIndex(function (w) { return w.id === id; });
     if (idx === -1) return;
     var removed = state.userGraphs.splice(idx, 1)[0];
+    state.graphTombstones[id] = Date.now();
     state.lastDeletedWorkspace = { entry: removed, index: idx };
     var wasActive = state.userGraphId === id;
 
@@ -568,6 +619,8 @@
         var item = state.lastDeletedWorkspace;
         state.lastDeletedWorkspace = null;
         var insertAt = Math.min(item.index, state.userGraphs.length);
+        delete state.graphTombstones[item.entry.id];
+        item.entry.updatedAt = Date.now() + 1;
         state.userGraphs.splice(insertAt, 0, item.entry);
         persistWorkspacesNow();
         loadUserGraph(item.entry.id);
@@ -2891,6 +2944,14 @@
 
     var stored = loadWorkspacesFromStorage();
     state.userGraphs = stored.userGraphs;
+    state.graphTombstones = stored.deleted || {};
+
+    /* Another tab saved: pull its graphs into this tab's menu (this tab's open graph stays as is) */
+    global.addEventListener('storage', function (e) {
+      if (e.key !== STORAGE_KEY) return;
+      mergeStoredWorkspaces(loadWorkspacesFromStorage());
+      renderPresetMenu();
+    });
 
     var params = new URLSearchParams(global.location.search || '');
     var qPreset = params.get('preset');
