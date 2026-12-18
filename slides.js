@@ -336,7 +336,7 @@
           { n: '02', k: 'Edge（線）', ke: 'Edge (Link)', d: t('どんな関係で結ぶか', 'What connects two nodes') },
           { n: '03', k: 'Direction（向き）', ke: 'Direction (Arrow)', d: t('矢印あり（有向）か、対称（無向）か', 'Directed arrow vs undirected tie') },
           { n: '04', k: 'Weight（重み）', ke: 'Weight (Width)', d: t('回数・強さを線の太さに反映', 'Encode strength as line width') },
-          { n: '05', k: 'Color & Size（色・大きさ）', ke: 'Color & Size', d: t('グループを色、次数を大きさへ', 'Map group to color, degree to size') }
+          { n: '05', k: 'Color & Size（色・大きさ）', ke: 'Color & Size', d: t('グループを色、受けた矢印の数（入次数）を大きさへ', 'Map group to color, arrows received (in-degree) to size') }
         ];
 
         return (
@@ -413,6 +413,11 @@
               svgHtml += '<g class="s06-e-line' + (e.w > 1 ? ' is-heavy' : '') + '" data-idx="' + idx + '">' + buildSlideArrow(x1, y1, tipX, tipY, sw, col, 1, showDir) + '</g>';
               if (showWeight && e.w > 1) {
                 var mx = (x1 + tipX) / 2, my = (y1 + tipY) / 2;
+                /* Sit the badge beside the line (on its upper side) so it does not hide the arrow */
+                var nx = -(tipY - y1), ny = tipX - x1, nd = Math.hypot(nx, ny) || 1;
+                if (ny > 0) { nx = -nx; ny = -ny; }
+                mx += (nx / nd) * 30;
+                my += (ny / nd) * 30;
                 svgHtml += '<g class="s06-w-badge"><rect x="' + (mx - 24) + '" y="' + (my - 17) + '" width="48" height="34" rx="12" fill="#dce6f9" stroke="#2b62a0" stroke-width="2"/>';
                 svgHtml += '<text x="' + mx + '" y="' + (my + 8) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" font-weight="800" fill="#0d2d5c">2x</text></g>';
               }
@@ -468,7 +473,7 @@
             t('02 / 05 · つながりのあるペアを線で結ぶ', '02 / 05 · Connect pairs with documented ties'),
             t('03 / 05 · 向きを加えると、誰から誰へか分かる', '03 / 05 · Add arrows to show direction'),
             t('04 / 05 · 回数を太さにすると Aki→Ren が際立つ', '04 / 05 · Encode repetition as width (2x)'),
-            t('05 / 05 · 色と大きさで Mio が急所だと一目で分かる', '05 / 05 · Color & size make Mio stand out')
+            t('05 / 05 · 色と大きさで、矢印がいちばん集まる Mio が一目で分かる', '05 / 05 · Color & size show that most arrows point to Mio')
           ];
           frameEl.querySelector('#s06-caption').textContent = caps[s06Step];
         }
