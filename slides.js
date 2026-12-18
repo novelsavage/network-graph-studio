@@ -42,23 +42,6 @@
     var st = document.createElement('style');
     st.id = 'ng-slide-ext-css';
     st.textContent = [
-      '.s03-wrap{width:100%;height:100%;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;}',
-      '.s03-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}',
-      '.s03-pills{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}',
-      '.s03-pill{padding:7px 16px;border-radius:999px;border:1.5px solid var(--rule);background:var(--surface);color:var(--sub);font-size:17px;font-weight:800;cursor:pointer;transition:all 160ms ease;white-space:nowrap;}',
-      '.s03-pill:hover{border-color:var(--blue);color:var(--ink);transform:translateY(-1px);}',
-      '.s03-pill.is-active{background:var(--t-blue-bg);border-color:var(--blue);color:var(--t-blue-ink);}',
-      '.s03-pill.is-star.is-active{background:#fdeae8;border-color:#b03f2b;color:#7a1e10;}',
-      '.s03-pill.is-sub.is-active{background:#f2e8f7;border-color:#8a4f9e;color:#4f2261;}',
-      '.s03-pill.is-nav-on{background:var(--ink);border-color:var(--ink);color:#fff;}',
-      '.s03-svg-box{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;}',
-      '#s03-svg{width:100%;height:100%;max-height:575px;user-select:none;touch-action:none;overflow:visible;}',
-      '.s03-node{cursor:grab;transition:opacity 180ms ease;}',
-      '.s03-node:active{cursor:grabbing;}',
-      '.s03-edge{transition:opacity 180ms ease;}',
-      '.s03-lbl-halo{paint-order:stroke;stroke:#f5f4ef;stroke-width:5.5px;stroke-linejoin:round;}',
-      '.s03-status{height:34px;line-height:34px;font-size:19px;font-weight:700;color:var(--sub);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-      '.s03-status strong{color:var(--ink);}',
       '.s04-step{transition:opacity 280ms cubic-bezier(.22,1,.36,1),transform 280ms cubic-bezier(.22,1,.36,1),background 200ms ease,border-color 200ms ease;}',
       '.s04-step.is-hidden{opacity:0;transform:translateY(14px);pointer-events:none;}'
     ].join('\n');
@@ -253,428 +236,11 @@
       }
     },
 
-    /* 03 — Real Case 1: Web Links & Search Engines (26-2-Dataviz PageRank) */
-    {
-      id: 's03',
-      num: '03',
-      title: function () { return t('実例① 検索エンジンと Web のリンク構造', 'Case 1: Search Engines & Web Links'); },
-      render: function () {
-        return (
-          '<div class="sf-pad">' +
-            '<div class="sf-head">' +
-              '<h1 class="sf-h1" data-k="hero-title" data-in="rise" data-delay="50">' +
-                t('検索エンジンは、Webを<span class="hl hl-b">リンクの網</span>で順位づける。', 'Search engines rank the Web as a <span class="hl hl-b">link network</span>.') +
-              '</h1>' +
-            '</div>' +
-            '<div class="case-stage">' +
-              '<div class="case-media" data-in="fade" data-delay="100">' +
-                '<div class="s03-wrap">' +
-                  '<div class="s03-toolbar">' +
-                    '<div class="s03-pills">' +
-                      '<button type="button" class="s03-pill is-active" data-s03-focus="all">' + t('全体 (11)', 'All (11)') + '</button>' +
-                      '<button type="button" class="s03-pill is-star" data-s03-focus="viewer">' + t('★ viewer (4.9%)', '★ viewer (4.9%)') + '</button>' +
-                      '<button type="button" class="s03-pill is-sub" data-s03-focus="activity">' + t('対比: activity (1.7%)', 'Contrast: activity (1.7%)') + '</button>' +
-                    '</div>' +
-                    '<div class="s03-pills">' +
-                      '<button type="button" class="s03-pill" id="s03-nav-toggle">' + t('共通ナビ線', 'Global Nav') + '</button>' +
-                      '<button type="button" class="s03-pill" id="s03-reset" title="' + t('位置をリセット', 'Reset layout') + '">↺</button>' +
-                    '</div>' +
-                  '</div>' +
-                  '<div class="s03-svg-box">' +
-                    '<svg id="s03-svg" viewBox="0 0 980 590" aria-label="' + t('26-2-Dataviz サイトの PageRank インタラクティブ図', 'Interactive PageRank graph of 26-2-Dataviz') + '"></svg>' +
-                  '</div>' +
-                  '<div class="s03-status" id="s03-status"></div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="case-copy" data-in="rise" data-delay="160">' +
-                '<div class="case-kv is-b">' +
-                  '<p class="case-line"><span>' + t('点：', 'Node: ') + '</span>' + t('授業サイトの各ページ（実測）', 'Course site page (live)') + '</p>' +
-                  '<p class="case-line"><span>' + t('矢印：', 'Arrow: ') + '</span>' + t('ページ間のリンク (PageRank)', 'Hyperlink (PageRank)') + '</p>' +
-                '</div>' +
-                '<p class="case-point">' +
-                  t('<strong>activity-results (1.7%)</strong> は周辺から2本指されても小さいまま。一方 <strong>viewer.html (4.9% / 5位)</strong> は巨大ハブ <strong>resources.html (18.9%)</strong> から<strong>1本</strong>指されただけで跳ね上がる。<br>「何本か」より「誰から指されるか」が順位を決める。',
-                    '<strong>activity-results (1.7%)</strong> gets 2 peripheral links and stays small, while <strong>viewer.html (4.9%, #5)</strong> gets just 1 link from hub <strong>resources.html (18.9%)</strong>.<br>Who links to you matters more than raw count.') +
-                '</p>' +
-                '<p class="case-cite">' +
-                  t('yohman.github.io/26-2-Dataviz 実測リンク構造（主要11ページ抜粋 · PageRank d = 0.85）',
-                    'yohman.github.io/26-2-Dataviz live structure (11 key pages · PageRank d = 0.85)') +
-                '</p>' +
-              '</div>' +
-            '</div>' +
-          '</div>'
-        );
-      },
-      mount: function (frameEl) {
-        var VB_W = 980, VB_H = 590;
-        var baseNodes = [
-          { id: 'index', label: 'index.html', pr: 19.6, r: 62, x: 385, y: 175, role: 'hub',
-            ja: '<strong>index.html · 19.6% (1位)</strong> — 4大ハブの筆頭。全ページのヘッダーから集約',
-            en: '<strong>index.html · 19.6% (#1)</strong> — Top hub linked from global header across pages' },
-          { id: 'resources', label: 'resources.html', pr: 18.9, r: 61, x: 615, y: 175, role: 'hub',
-            ja: '<strong>resources.html · 18.9% (2位)</strong> — 巨大ハブ。ここからの1本が viewer.html を5位へ',
-            en: '<strong>resources.html · 18.9% (#2)</strong> — Massive hub whose single link lifts viewer.html to #5' },
-          { id: 'gallery', label: 'gallery.html', pr: 18.3, r: 58, x: 385, y: 405, role: 'hub',
-            ja: '<strong>gallery.html · 18.3% (3位)</strong> — 4大ハブ。共通ナビに加え課題提出からも流入',
-            en: '<strong>gallery.html · 18.3% (#3)</strong> — Major hub receiving global nav & homework links' },
-          { id: 'agenda', label: 'agenda.html', pr: 18.1, r: 58, x: 615, y: 405, role: 'hub',
-            ja: '<strong>agenda.html · 18.1% (4位)</strong> — 4大ハブ。各教材やビューアからの戻り先',
-            en: '<strong>agenda.html · 18.1% (#4)</strong> — Major hub receiving return links from guides & viewer' },
-          { id: 'viewer', label: 'viewer.html', pr: 4.9, r: 42, x: 865, y: 138, role: 'star', labelPos: 'top',
-            ja: '<strong>viewer.html · 4.9% (5位)</strong> — 被リンク1本だけでも resources.html 発のため高スコア！',
-            en: '<strong>viewer.html · 4.9% (#5)</strong> — Only 1 incoming link, yet scores 4.9% via resources.html' },
-          { id: 'gis', label: 'week11-gis-guide', pr: 2.6, r: 30, x: 865, y: 350, role: 'gis', labelPos: 'top',
-            ja: '<strong>week11-gis-guide · 2.6%</strong> — W11 地図クラスターの中心。課題提出へ接続',
-            en: '<strong>week11-gis-guide · 2.6%</strong> — Center of Week 11 GIS cluster, linking to homework' },
-          { id: 'hw', label: 'homework-submit', pr: 1.3, r: 24, x: 785, y: 505, role: 'task',
-            ja: '<strong>homework-submit · 1.3%</strong> — W11ガイドからリンクされ gallery.html へ',
-            en: '<strong>homework-submit · 1.3%</strong> — Linked from W11 guide, points onward to gallery.html' },
-          { id: 'actRes', label: 'activity-results', pr: 1.7, r: 27, x: 180, y: 475, role: 'sub',
-            ja: '<strong>activity-results · 1.7%</strong> — 周辺から被リンク2本あっても 1.7% にとどまる',
-            en: '<strong>activity-results · 1.7%</strong> — 2 incoming links from peripheral pages still yield 1.7%' },
-          { id: 'actSub', label: 'activity-submit', pr: 1.6, r: 26, x: 84, y: 318, role: 'sub',
-            ja: '<strong>activity-submit · 1.6%</strong> — activity-results と相互リンクする提出ページ',
-            en: '<strong>activity-submit · 1.6%</strong> — Peripheral submit page mutually linked with results' },
-          { id: 'csv', label: 'csv-preview', pr: 1.1, r: 23, x: 196, y: 175, role: 'sub',
-            ja: '<strong>csv-preview · 1.1%</strong> — pokemon-variables からのリンク先',
-            en: '<strong>csv-preview · 1.1%</strong> — Data preview page linked from pokemon-variables' },
-          { id: 'poke', label: 'pokemon-variables', pr: 0.8, r: 21, x: 94, y: 74, role: 'sub',
-            ja: '<strong>pokemon-variables · 0.8%</strong> — 周辺ページ。csv-preview と activity-results へリンク',
-            en: '<strong>pokemon-variables · 0.8%</strong> — Peripheral page linking to csv-preview & activity-results' }
-        ];
-
-        var palette = {
-          hub:  { fill: '#e6effc', stroke: '#2b62a0', ink: '#103466', sw: 4.5 },
-          star: { fill: '#fdeae8', stroke: '#b03f2b', ink: '#7a1e10', sw: 5 },
-          gis:  { fill: '#e4f3e9', stroke: '#2f7d4a', ink: '#154727', sw: 3.5 },
-          task: { fill: '#faeed7', stroke: '#9e6714', ink: '#5c3906', sw: 3.5 },
-          sub:  { fill: '#f2e8f7', stroke: '#8a4f9e', ink: '#4f2261', sw: 3.5 }
-        };
-
-        var edges = [
-          { s: 'resources', t: 'viewer', kind: 'hero', curve: 0 },
-          { s: 'viewer', t: 'agenda', kind: 'main', curve: 0 },
-          { s: 'index', t: 'resources', kind: 'hub', curve: 0 },
-          { s: 'index', t: 'gallery', kind: 'hub', curve: 0 },
-          { s: 'index', t: 'agenda', kind: 'hub', curve: 0 },
-          { s: 'resources', t: 'gallery', kind: 'hub', curve: 0 },
-          { s: 'resources', t: 'agenda', kind: 'hub', curve: 0 },
-          { s: 'gallery', t: 'agenda', kind: 'hub', curve: 0 },
-          { s: 'gis', t: 'hw', kind: 'main', curve: 0 },
-          { s: 'hw', t: 'gallery', kind: 'main', curve: 0 },
-          { s: 'actSub', t: 'actRes', kind: 'main', curve: 20 },
-          { s: 'actRes', t: 'actSub', kind: 'main', curve: 20 },
-          { s: 'poke', t: 'csv', kind: 'main', curve: 0 },
-          { s: 'poke', t: 'actRes', kind: 'main', curve: 0 },
-          /* Global header nav links (shown when toggle is ON) */
-          { s: 'resources', t: 'index', kind: 'nav', curve: 24 },
-          { s: 'gallery', t: 'index', kind: 'nav', curve: 24 },
-          { s: 'agenda', t: 'index', kind: 'nav', curve: 28 },
-          { s: 'gallery', t: 'resources', kind: 'nav', curve: 28 },
-          { s: 'agenda', t: 'resources', kind: 'nav', curve: 24 },
-          { s: 'agenda', t: 'gallery', kind: 'nav', curve: 24 },
-          { s: 'viewer', t: 'index', kind: 'nav', curve: -36 },
-          { s: 'viewer', t: 'gallery', kind: 'nav', curve: 32 },
-          { s: 'hw', t: 'index', kind: 'nav', curve: 34 },
-          { s: 'hw', t: 'agenda', kind: 'nav', curve: 0 },
-          { s: 'csv', t: 'index', kind: 'nav', curve: 0 },
-          { s: 'csv', t: 'resources', kind: 'nav', curve: -28 },
-          { s: 'csv', t: 'agenda', kind: 'nav', curve: 18 },
-          { s: 'actSub', t: 'index', kind: 'nav', curve: 0 },
-          { s: 'actSub', t: 'agenda', kind: 'nav', curve: -26 },
-          { s: 'actRes', t: 'index', kind: 'nav', curve: 20 },
-          { s: 'actRes', t: 'agenda', kind: 'nav', curve: 24 },
-          { s: 'poke', t: 'index', kind: 'nav', curve: -20 },
-          { s: 'gis', t: 'agenda', kind: 'nav', curve: 0 }
-        ];
-
-        var nodes = baseNodes.map(function (n) { return Object.assign({}, n); });
-        var nodeMap = {};
-        nodes.forEach(function (n) { nodeMap[n.id] = n; });
-
-        var svgEl = frameEl.querySelector('#s03-svg');
-        var statusEl = frameEl.querySelector('#s03-status');
-        var navToggleBtn = frameEl.querySelector('#s03-nav-toggle');
-        var resetBtn = frameEl.querySelector('#s03-reset');
-        var focusBtns = frameEl.querySelectorAll('[data-s03-focus]');
-
-        var focusMode = 'all';
-        var showNav = false;
-        var hoverId = null;
-        var selectedId = null;
-
-        function computeEdgePath(e) {
-          var a = nodeMap[e.s], b = nodeMap[e.t];
-          var dx = b.x - a.x, dy = b.y - a.y;
-          var dist = Math.hypot(dx, dy) || 1;
-          var ux = dx / dist, uy = dy / dist;
-          var nx = -uy, ny = ux;
-          var c = e.curve || 0;
-          var mx = (a.x + b.x) / 2 + nx * c;
-          var my = (a.y + b.y) / 2 + ny * c;
-
-          var d1x = mx - a.x, d1y = my - a.y, l1 = Math.hypot(d1x, d1y) || 1;
-          var x1 = a.x + (d1x / l1) * (a.r + 3);
-          var y1 = a.y + (d1y / l1) * (a.r + 3);
-
-          var d2x = b.x - mx, d2y = b.y - my, l2 = Math.hypot(d2x, d2y) || 1;
-          var padEnd = e.kind === 'hero' ? 14 : 11;
-          var x2 = b.x - (d2x / l2) * (b.r + padEnd);
-          var y2 = b.y - (d2y / l2) * (b.r + padEnd);
-
-          return c === 0
-            ? 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' L' + x2.toFixed(1) + ',' + y2.toFixed(1)
-            : 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + x2.toFixed(1) + ',' + y2.toFixed(1);
-        }
-
-        function buildGraphDom() {
-          var defs =
-            '<defs>' +
-              '<marker id="s03-m-hero" viewBox="0 -5 10 10" refX="8" refY="0" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,-4.6 L9.5,0 L0,4.6 Z" fill="#b03f2b"/></marker>' +
-              '<marker id="s03-m-main" viewBox="0 -5 10 10" refX="8" refY="0" markerWidth="9" markerHeight="9" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,-4.2 L9,0 L0,4.2 Z" fill="#4a4b45"/></marker>' +
-              '<marker id="s03-m-hub" viewBox="0 -5 10 10" refX="8" refY="0" markerWidth="8.5" markerHeight="8.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,-4 L8.5,0 L0,4 Z" fill="#6b82a3"/></marker>' +
-              '<marker id="s03-m-nav" viewBox="0 -5 10 10" refX="8" refY="0" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,-3.5 L8,0 L0,3.5 Z" fill="#9c9b91"/></marker>' +
-            '</defs>';
-
-          var edgeHtml = '<g id="s03-edges">';
-          edges.forEach(function (e, idx) {
-            var isHero = e.kind === 'hero';
-            var isHub = e.kind === 'hub';
-            var isNav = e.kind === 'nav';
-            var stroke = isHero ? '#b03f2b' : isHub ? '#6b82a3' : isNav ? '#9c9b91' : '#4a4b45';
-            var sw = isHero ? 5.5 : isHub ? 2.4 : isNav ? 1.5 : 2.8;
-            var marker = isHero ? 's03-m-hero' : isHub ? 's03-m-hub' : isNav ? 's03-m-nav' : 's03-m-main';
-            var dash = isNav ? ' stroke-dasharray="5 5"' : '';
-            edgeHtml += '<path class="s03-edge" data-eid="' + idx + '" data-kind="' + e.kind + '" d="' + computeEdgePath(e) + '" fill="none" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linecap="round"' + dash + ' marker-end="url(#' + marker + ')"/>';
-          });
-          edgeHtml += '</g>';
-
-          var nodeHtml = '<g id="s03-nodes">';
-          nodes.forEach(function (n) {
-            var p = palette[n.role];
-            nodeHtml += '<g class="s03-node" data-nid="' + n.id + '" transform="translate(' + n.x + ',' + n.y + ')">';
-            nodeHtml += '<circle class="s03-halo" r="' + (n.r + 9) + '" fill="none" stroke="' + p.stroke + '" stroke-width="3.5" opacity="0"/>';
-            nodeHtml += '<circle r="' + n.r + '" fill="' + p.fill + '" stroke="' + p.stroke + '" stroke-width="' + p.sw + '"/>';
-            if (n.role === 'hub') {
-              nodeHtml += '<text y="-10" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="' + p.ink + '">' + n.label + '</text>';
-              nodeHtml += '<text y="19" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="27" font-weight="800" fill="' + p.ink + '">' + n.pr.toFixed(1) + '%</text>';
-            } else {
-              var fs = n.role === 'star' ? 23 : (n.r >= 27 ? 15 : 13.5);
-              var lblY = n.labelPos === 'top' ? -(n.r + 12) : (n.r + 22);
-              nodeHtml += '<text y="' + Math.round(fs * 0.35) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="' + fs + '" font-weight="800" fill="' + p.ink + '">' + n.pr.toFixed(1) + '%</text>';
-              nodeHtml += '<text class="s03-lbl-halo" y="' + lblY + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="' + (n.role === 'star' ? 18 : 15) + '" font-weight="800" fill="#1a1b18">' + n.label + '</text>';
-            }
-            nodeHtml += '</g>';
-          });
-          nodeHtml += '</g>';
-
-          svgEl.innerHTML = defs + edgeHtml + nodeHtml;
-        }
-
-        function updatePositions() {
-          svgEl.querySelectorAll('.s03-edge').forEach(function (el) {
-            var e = edges[Number(el.getAttribute('data-eid'))];
-            el.setAttribute('d', computeEdgePath(e));
-          });
-          svgEl.querySelectorAll('.s03-node').forEach(function (el) {
-            var n = nodeMap[el.getAttribute('data-nid')];
-            el.setAttribute('transform', 'translate(' + n.x.toFixed(1) + ',' + n.y.toFixed(1) + ')');
-          });
-        }
-
-        function updateHighlight() {
-          var activeId = hoverId || selectedId;
-          var hiNodes = new Set();
-          var hiEdges = new Set();
-
-          if (activeId) {
-            hiNodes.add(activeId);
-            edges.forEach(function (e, idx) {
-              if (!showNav && e.kind === 'nav') return;
-              if (e.s === activeId || e.t === activeId) {
-                hiEdges.add(idx);
-                hiNodes.add(e.s);
-                hiNodes.add(e.t);
-              }
-            });
-          } else if (focusMode === 'viewer') {
-            ['resources', 'viewer', 'agenda'].forEach(function (id) { hiNodes.add(id); });
-            edges.forEach(function (e, idx) {
-              if ((e.s === 'resources' && e.t === 'viewer') || (e.s === 'viewer' && e.t === 'agenda')) {
-                hiEdges.add(idx);
-              }
-            });
-          } else if (focusMode === 'activity') {
-            ['actRes', 'actSub', 'poke'].forEach(function (id) { hiNodes.add(id); });
-            edges.forEach(function (e, idx) {
-              if (e.kind !== 'nav' && hiNodes.has(e.s) && hiNodes.has(e.t)) {
-                hiEdges.add(idx);
-              }
-            });
-          }
-
-          var hasFilter = Boolean(activeId) || focusMode !== 'all';
-
-          svgEl.querySelectorAll('.s03-edge').forEach(function (el) {
-            var idx = Number(el.getAttribute('data-eid'));
-            var e = edges[idx];
-            if (e.kind === 'nav' && !showNav) {
-              el.style.display = 'none';
-              return;
-            }
-            el.style.display = '';
-            var baseOp = e.kind === 'nav' ? 0.45 : e.kind === 'hub' ? 0.65 : 0.92;
-            if (!hasFilter) {
-              el.style.opacity = String(baseOp);
-            } else {
-              el.style.opacity = hiEdges.has(idx) ? '1' : '0.12';
-            }
-          });
-
-          svgEl.querySelectorAll('.s03-node').forEach(function (el) {
-            var id = el.getAttribute('data-nid');
-            var halo = el.querySelector('.s03-halo');
-            if (!hasFilter) {
-              el.style.opacity = '1';
-              if (halo) halo.setAttribute('opacity', '0');
-            } else {
-              var on = hiNodes.has(id);
-              el.style.opacity = on ? '1' : '0.18';
-              if (halo) halo.setAttribute('opacity', (id === activeId || (focusMode === 'viewer' && id === 'viewer') || (focusMode === 'activity' && id === 'actRes')) ? '0.65' : '0');
-            }
-          });
-
-          if (activeId && nodeMap[activeId]) {
-            statusEl.innerHTML = t(nodeMap[activeId].ja, nodeMap[activeId].en);
-          } else if (focusMode === 'viewer') {
-            statusEl.innerHTML = t(
-              '<strong>viewer.html (4.9% / 5位)</strong> — 巨大ハブ resources.html (18.9%) からの1本だけで高順位に',
-              '<strong>viewer.html (4.9%, #5)</strong> — A single link from hub resources.html (18.9%) lifts its rank'
-            );
-          } else if (focusMode === 'activity') {
-            statusEl.innerHTML = t(
-              '<strong>activity-results (1.7%)</strong> — 周辺ページから2本指されてもスコアは小さいまま',
-              '<strong>activity-results (1.7%)</strong> — Even 2 links from peripheral pages yield a low score'
-            );
-          } else {
-            statusEl.innerHTML = t(
-              '点をドラッグして移動 · ホバー / クリックでリンクと PageRank を確認',
-              'Drag nodes to move · Hover or click any page to inspect its links &amp; PageRank'
-            );
-          }
-        }
-
-        buildGraphDom();
-        updateHighlight();
-
-        /* Pointer drag & click / hover interaction */
-        var dragState = null;
-        function clientToSvg(cx, cy) {
-          var rect = svgEl.getBoundingClientRect();
-          if (!rect.width || !rect.height) return { x: VB_W / 2, y: VB_H / 2 };
-          return {
-            x: Math.max(30, Math.min(VB_W - 30, (cx - rect.left) * (VB_W / rect.width))),
-            y: Math.max(30, Math.min(VB_H - 40, (cy - rect.top) * (VB_H / rect.height)))
-          };
-        }
-
-        svgEl.addEventListener('pointerdown', function (e) {
-          var nodeEl = e.target.closest ? e.target.closest('.s03-node') : null;
-          if (!nodeEl) {
-            if (selectedId) {
-              selectedId = null;
-              updateHighlight();
-            }
-            return;
-          }
-          e.stopPropagation();
-          var nid = nodeEl.getAttribute('data-nid');
-          var pt = clientToSvg(e.clientX, e.clientY);
-          var nd = nodeMap[nid];
-          dragState = {
-            id: nid,
-            pointerId: e.pointerId,
-            startX: e.clientX,
-            startY: e.clientY,
-            offX: nd.x - pt.x,
-            offY: nd.y - pt.y,
-            moved: false
-          };
-          if (svgEl.setPointerCapture) svgEl.setPointerCapture(e.pointerId);
-        });
-
-        svgEl.addEventListener('pointermove', function (e) {
-          if (dragState) {
-            if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 4) {
-              dragState.moved = true;
-            }
-            var pt = clientToSvg(e.clientX, e.clientY);
-            var nd = nodeMap[dragState.id];
-            nd.x = Math.max(nd.r + 12, Math.min(VB_W - nd.r - 12, pt.x + dragState.offX));
-            nd.y = Math.max(nd.r + 12, Math.min(VB_H - nd.r - 28, pt.y + dragState.offY));
-            updatePositions();
-            return;
-          }
-          var nodeEl = e.target.closest ? e.target.closest('.s03-node') : null;
-          var nextHover = nodeEl ? nodeEl.getAttribute('data-nid') : null;
-          if (nextHover !== hoverId) {
-            hoverId = nextHover;
-            updateHighlight();
-          }
-        });
-
-        svgEl.addEventListener('pointerup', function (e) {
-          if (!dragState) return;
-          if (!dragState.moved) {
-            selectedId = (selectedId === dragState.id) ? null : dragState.id;
-            updateHighlight();
-          }
-          if (svgEl.releasePointerCapture) {
-            try { svgEl.releasePointerCapture(dragState.pointerId); } catch (_) {}
-          }
-          dragState = null;
-        });
-
-        svgEl.addEventListener('pointerleave', function () {
-          if (hoverId && !dragState) {
-            hoverId = null;
-            updateHighlight();
-          }
-        });
-
-        focusBtns.forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            focusMode = btn.getAttribute('data-s03-focus');
-            selectedId = null;
-            focusBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-            updateHighlight();
-          });
-        });
-
-        navToggleBtn.addEventListener('click', function () {
-          showNav = !showNav;
-          navToggleBtn.classList.toggle('is-nav-on', showNav);
-          updateHighlight();
-        });
-
-        resetBtn.addEventListener('click', function () {
-          baseNodes.forEach(function (bn) {
-            nodeMap[bn.id].x = bn.x;
-            nodeMap[bn.id].y = bn.y;
-          });
-          selectedId = null;
-          focusMode = 'all';
-          focusBtns.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-s03-focus') === 'all'); });
-          updatePositions();
-          updateHighlight();
-        });
-      }
-    },
-
     /* 04 — Real Case 2: Football Passing Network (Buldú et al., 2019) */
     {
       id: 's04',
-      num: '04',
-      title: function () { return t('実例② サッカーのパス回しネットワーク', 'Case 2: Football Passing Network'); },
+      num: '03',
+      title: function () { return t('実例① サッカーのパス回しネットワーク', 'Case 1: Football Passing Network'); },
       render: function () {
         return (
           '<div class="sf-pad">' +
@@ -727,8 +293,8 @@
     /* 05 — Real Case 3: Food Web (Chesapeake Bay USGS) */
     {
       id: 's05',
-      num: '05',
-      title: function () { return t('実例③ 生態系の食物連鎖・食物網', 'Case 3: Ecological Food Web'); },
+      num: '04',
+      title: function () { return t('実例② 生態系の食物連鎖・食物網', 'Case 2: Ecological Food Web'); },
       render: function () {
         return (
           '<div class="sf-pad">' +
@@ -761,7 +327,7 @@
     /* 06 — 5 Building Blocks (Blank Start -> Step-by-Step Build via Next Button) */
     {
       id: 's06',
-      num: '06',
+      num: '05',
       title: function () { return t('つくるための 5つの構成要素', '5 Building Blocks of a Network'); },
       render: function () {
         var steps = [
@@ -937,7 +503,7 @@
     /* 07 — Tables -> Graph (Clear Left-to-Right Flow, Cardless) */
     {
       id: 's07',
-      num: '07',
+      num: '06',
       title: function () { return t('2つの表が、そのまま図になる', 'Two Tables Become One Graph'); },
       render: function () {
         var nRows = [
@@ -1130,7 +696,7 @@
     /* 08 — Live Showcase: AUDIOGRAPH & Transition to Workbench */
     {
       id: 's08',
-      num: '08',
+      num: '07',
       title: function () { return t('実演：AUDIOGRAPH ＆ ツール体験', 'Live Demo: AUDIOGRAPH & Workbench'); },
       render: function () {
         return (
