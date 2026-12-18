@@ -70,6 +70,8 @@
       ['<kbd>Shift</kbd>＋ドラッグ', '線を引く'],
       ['<kbd>0</kbd>', '全体を表示'],
       ['<kbd>Delete</kbd>', '選んだ点・線を消す'],
+      ['<kbd>Ctrl</kbd>+<kbd>Z</kbd>', '元に戻す'],
+      ['<kbd>Ctrl</kbd>+<kbd>Y</kbd>', 'やり直す'],
       ['<kbd>P</kbd>', 'スライドを再生'],
       ['<kbd>?</kbd>', 'この使い方を開く'],
       ['<kbd>Esc</kbd>', '閉じる・選択を外す']
@@ -129,6 +131,8 @@
       ['<kbd>Shift</kbd> + drag', 'Draw a line'],
       ['<kbd>0</kbd>', 'Fit'],
       ['<kbd>Delete</kbd>', 'Delete the selected point or line'],
+      ['<kbd>Ctrl</kbd>+<kbd>Z</kbd>', 'Undo'],
+      ['<kbd>Ctrl</kbd>+<kbd>Y</kbd>', 'Redo'],
       ['<kbd>P</kbd>', 'Play slides'],
       ['<kbd>?</kbd>', 'Open this help'],
       ['<kbd>Esc</kbd>', 'Close / Unselect']
