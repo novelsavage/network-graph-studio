@@ -2643,8 +2643,8 @@ button, input, select, textarea {
     border-radius: 14px;
   }
   .rail-btn {
-    width: 38px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     justify-content: center;
     gap: 0;
@@ -2654,7 +2654,7 @@ button, input, select, textarea {
     display: none;
   }
   .rail-btn.is-compact {
-    width: 38px;
+    width: 44px;
   }
   .rail-mono {
     font-size: 9.5px;
