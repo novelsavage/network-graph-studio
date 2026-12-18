@@ -3027,7 +3027,13 @@
     btnExport.addEventListener('click', openExportModal);
     btnLang.addEventListener('click', toggleLang);
     btnHelp.addEventListener('click', openHelpModal);
-    btnUndo.addEventListener('click', historyUndo);
+    /* Mac keyboards say ⌘ instead of Ctrl */
+  if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')) {
+    var kU = document.querySelector('[data-key-undo]'), kR = document.querySelector('[data-key-redo]');
+    if (kU) kU.textContent = '⌘Z';
+    if (kR) kR.textContent = '⇧⌘Z';
+  }
+  btnUndo.addEventListener('click', historyUndo);
     btnRedo.addEventListener('click', historyRedo);
     btnTableToggle.addEventListener('click', function () { toggleDrawer(); });
     ddClose.addEventListener('click', function () { toggleDrawer(false); });
