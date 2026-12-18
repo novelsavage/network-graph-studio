@@ -3026,14 +3026,21 @@
     btnImport.addEventListener('click', openImportModal);
     btnExport.addEventListener('click', openExportModal);
     btnLang.addEventListener('click', toggleLang);
+    /* A button clicked with the mouse keeps focus, and the next shortcut key (A, C ...) then makes the
+       browser draw its focus ring on it. Let go of focus after mouse clicks; keyboard presses (detail 0) keep it. */
+    document.addEventListener('click', function (e) {
+      if (!e.detail) return;
+      var b = e.target && e.target.closest && e.target.closest('.wb-btn, .rail-btn');
+      if (b && document.activeElement === b) b.blur();
+    });
     btnHelp.addEventListener('click', openHelpModal);
     /* Mac keyboards say ⌘ instead of Ctrl */
-  if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')) {
-    var kU = document.querySelector('[data-key-undo]'), kR = document.querySelector('[data-key-redo]');
-    if (kU) kU.textContent = '⌘Z';
-    if (kR) kR.textContent = '⇧⌘Z';
-  }
-  btnUndo.addEventListener('click', historyUndo);
+    if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')) {
+      var kU = document.querySelector('[data-key-undo]'), kR = document.querySelector('[data-key-redo]');
+      if (kU) kU.innerHTML = '<kbd>⌘</kbd><kbd>Z</kbd>';
+      if (kR) kR.innerHTML = '<kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd>';
+    }
+    btnUndo.addEventListener('click', historyUndo);
     btnRedo.addEventListener('click', historyRedo);
     btnTableToggle.addEventListener('click', function () { toggleDrawer(); });
     ddClose.addEventListener('click', function () { toggleDrawer(false); });
