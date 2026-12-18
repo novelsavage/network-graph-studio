@@ -186,14 +186,15 @@
               '<div class="s02-col" data-in="rise" data-delay="110">' +
                 '<h2 class="s02-col-label">' + t('棒グラフ', 'Bar Chart') + '</h2>' +
                 '<svg viewBox="0 0 480 300" style="width:100%;height:auto;" aria-hidden="true">' +
-                  '<line x1="30" y1="246" x2="450" y2="246" stroke="#c8c6bc" stroke-width="3"/>' +
-                  '<rect x="58"  y="128" width="58" height="118" rx="10" fill="#d8d6cc"/>' +
-                  '<rect x="138" y="84"  width="58" height="162" rx="10" fill="#d8d6cc"/>' +
-                  '<rect x="218" y="146" width="58" height="100" rx="10" fill="#f6e7c6" stroke="#9e6714" stroke-width="3"/>' +
-                  '<rect x="298" y="64"  width="58" height="182" rx="10" fill="#d8d6cc"/>' +
-                  '<rect x="378" y="172" width="58" height="74"  rx="10" fill="#d8d6cc"/>' +
+                  '<line x1="26" y1="246" x2="472" y2="246" stroke="#c8c6bc" stroke-width="3"/>' +
+                  '<rect x="44" y="142" width="50" height="104" rx="10" fill="#d8d6cc"/>' +
+                  '<rect x="114" y="84" width="50" height="162" rx="10" fill="#d8d6cc"/>' +
+                  '<rect x="184" y="122" width="50" height="124" rx="10" fill="#f7ddd7" stroke="#b03f2b" stroke-width="3"/>' +
+                  '<rect x="254" y="64" width="50" height="182" rx="10" fill="#d8d6cc"/>' +
+                  '<rect x="324" y="172" width="50" height="74" rx="10" fill="#d8d6cc"/>' +
+                  '<rect x="394" y="106" width="50" height="140" rx="10" fill="#d8d6cc"/>' +
                   '<g font-family="JetBrains Mono, monospace" font-size="22" font-weight="800" fill="#62635b" text-anchor="middle">' +
-                    '<text x="87" y="280">A</text><text x="167" y="280">B</text><text x="247" y="280" fill="#9e6714">C</text><text x="327" y="280">D</text><text x="407" y="280">E</text>' +
+                    '<text x="69" y="280">A</text><text x="139" y="280">B</text><text x="209" y="280" fill="#b03f2b">C</text><text x="279" y="280">D</text><text x="349" y="280">E</text><text x="419" y="280">F</text>' +
                   '</g>' +
                 '</svg>' +
                 '<p class="s02-col-note">' + t('C は真ん中くらいの値にしか見えない', 'C looks ordinary in the middle') + '</p>' +
