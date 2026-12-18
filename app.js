@@ -60,6 +60,9 @@
       tipFullscreen: '全画面 (F)',
       tipBack: 'ツールへ戻る (Esc)',
       toastParseError: '読み込めませんでした',
+      reportBug: '不具合を報告する',
+      reportShort: '報告',
+      reportBugNote: '開くのは Google フォームです。使っている環境（ブラウザや画面の大きさ）だけが自動で入ります。作ったグラフの中身は送られません。',
       toastSampleFailed: 'サンプルファイルを読み込めませんでした。通信状態を確かめてください',
       helpTitle: '使い方',
       tableTitle: 'データ表（グラフと同期）',
@@ -198,6 +201,9 @@
       tipFullscreen: 'Full screen (F)',
       tipBack: 'Back to the tool (Esc)',
       toastParseError: 'Could not open the file',
+      reportBug: 'Report a problem',
+      reportShort: 'Report',
+      reportBugNote: 'This opens a Google Form. Only your setup (browser and screen size) is filled in for you. The contents of your graph are not sent.',
       toastSampleFailed: 'Could not load the sample files. Please check your connection.',
       helpTitle: 'How to Use',
       tableTitle: 'Live Data Table',
@@ -2733,10 +2739,49 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     Bug reports go to a Google Form. Only the setup is pre-filled (browser,
+     screen, language, counts, the error shown); the graph's contents are never sent.
+     ------------------------------------------------------------------------ */
+  var REPORT_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSdjfXGMeX-NWSHAZ2DwWDg-4cw4GDG9nljm9UDMNeyJk-Iimg/viewform';
+  var REPORT_ENTRY = { kind: 'entry.2085630662', env: 'entry.722263252' };
+  var REPORT_KIND_FILE = 'ファイルの読み込み・書き出し / File upload or download';
+
+  function reportEnvironment(extra) {
+    var g = state.graph;
+    var lines = [
+      'page: ' + location.origin + location.pathname,
+      'browser: ' + navigator.userAgent,
+      'screen: ' + global.innerWidth + 'x' + global.innerHeight + ' @' + Math.round((global.devicePixelRatio || 1) * 100) / 100 + 'x',
+      'language: ' + state.lang,
+      'graph: ' + (g ? (g.nodes.length + ' points, ' + g.edges.length + ' lines, ' + (g.directed ? 'directed' : 'undirected')) : '-'),
+      'mode: ' + state.mode + ' / layout: ' + state.layout,
+      'saved graphs: ' + ((state.userGraphs && state.userGraphs.length) || 0),
+      'time: ' + new Date().toISOString()
+    ];
+    if (extra) lines.push('message: ' + extra);
+    return lines.join('\n');
+  }
+
+  function openBugReport(opts) {
+    opts = opts || {};
+    var q = 'usp=pp_url&' + REPORT_ENTRY.env + '=' + encodeURIComponent(reportEnvironment(opts.message));
+    if (opts.kind) q += '&' + REPORT_ENTRY.kind + '=' + encodeURIComponent(opts.kind);
+    global.open(REPORT_FORM + '?' + q, '_blank', 'noopener');
+  }
+
   function openHelpModal() {
     var help = global.NetGraphHelp;
     if (!help) return;
-    openModal(tr('helpTitle'), '<div class="help-body">' + (help[state.lang] || help.ja) + '</div>');
+    openModal(tr('helpTitle'),
+      '<div class="help-body">' + (help[state.lang] || help.ja) +
+        '<div class="help-report">' +
+          '<button type="button" class="io-btn" id="help-report-btn">' + escHtml(tr('reportBug')) + '</button>' +
+          '<p>' + escHtml(tr('reportBugNote')) + '</p>' +
+        '</div>' +
+      '</div>');
+    var rb = document.getElementById('help-report-btn');
+    if (rb) rb.addEventListener('click', function () { openBugReport(); });
     modalBody.scrollTop = 0;
   }
 
@@ -2778,7 +2823,7 @@
           applyImportedFiles([{ name: 'week12-mentions.gexf', text: txt }]);
           closeModal();
         })
-        .catch(function () { showToast(tr('toastSampleFailed'), { duration: 6000 }); });
+        .catch(function () { showToast(tr('toastSampleFailed'), { duration: 8000, actionLabel: tr('reportShort'), onAction: function () { openBugReport({ kind: REPORT_KIND_FILE, message: 'sample load failed' }); } }); });
     });
 
     document.getElementById('imp-sample-csv').addEventListener('click', function () {
@@ -2791,7 +2836,7 @@
           { name: 'week12-edges.csv', text: arr[1] }
         ]);
         closeModal();
-      }).catch(function () { showToast(tr('toastSampleFailed'), { duration: 6000 }); });
+      }).catch(function () { showToast(tr('toastSampleFailed'), { duration: 8000, actionLabel: tr('reportShort'), onAction: function () { openBugReport({ kind: REPORT_KIND_FILE, message: 'sample load failed' }); } }); });
     });
   }
 
@@ -2829,7 +2874,12 @@
       historyReset();
       showToast(tr('toastLoaded') + ' (' + res.format.toUpperCase() + ' · ' + state.graph.nodes.length + ' nodes)');
     } catch (err) {
-      showToast(tr('toastParseError') + ': ' + parseErrorText(err), { duration: 6000 });
+      var parseMsg = tr('toastParseError') + ': ' + parseErrorText(err);
+      showToast(parseMsg, {
+        duration: 8000,
+        actionLabel: tr('reportShort'),
+        onAction: function () { openBugReport({ kind: REPORT_KIND_FILE, message: String((err && err.message) || err) }); }
+      });
     }
   }
 
