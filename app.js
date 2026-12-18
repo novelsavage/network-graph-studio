@@ -2403,6 +2403,20 @@
     modalReturnFocus = null;
   }
 
+  /* File names like "5人メンション_20261218-1430.gexf", so several downloads stay tellable apart */
+  function downloadName(suffix) {
+    var title = state.graph ? pickBi(state.graph.title) : '';
+    var base = String(title || 'network')
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/^[.-]+|[.-]+$/g, '')
+      .slice(0, 40) || 'network';
+    var d = new Date();
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
+    return base + '_' + stamp + suffix;
+  }
+
   function triggerDownload(filename, content, mime) {
     var blob = content instanceof Blob ? content : new Blob([content], { type: mime });
     var url = URL.createObjectURL(blob);
@@ -2517,7 +2531,7 @@
             showToast(tr('toastExportErr'));
             return;
           }
-          triggerDownload('network-graph.png', pngBlob, 'image/png');
+          triggerDownload(downloadName('.png'), pngBlob, 'image/png');
           showToast(tr('toastExported') + ' (PNG)');
         }, 'image/png');
       } catch (_) {
@@ -2598,36 +2612,36 @@
     openModal(tr('modalDownloadTitle'), html);
 
     document.getElementById('exp-gexf').addEventListener('click', function () {
-      triggerDownload('network.gexf', IO.toGEXF(state.graph), 'application/xml;charset=utf-8');
+      triggerDownload(downloadName('.gexf'), IO.toGEXF(state.graph), 'application/xml;charset=utf-8');
       showToast(tr('toastExported') + ' (.gexf)');
     });
     document.getElementById('exp-graphml').addEventListener('click', function () {
-      triggerDownload('network.graphml', IO.toGraphML(state.graph), 'application/xml;charset=utf-8');
+      triggerDownload(downloadName('.graphml'), IO.toGraphML(state.graph), 'application/xml;charset=utf-8');
       showToast(tr('toastExported') + ' (.graphml)');
     });
     document.getElementById('exp-csv-n').addEventListener('click', function () {
-      triggerDownload('nodes.csv', IO.toNodesCSV(state.graph), 'text/csv;charset=utf-8');
+      triggerDownload(downloadName('_nodes.csv'), IO.toNodesCSV(state.graph), 'text/csv;charset=utf-8');
       showToast(tr('toastExported') + ' (nodes.csv)');
     });
     document.getElementById('exp-csv-e').addEventListener('click', function () {
-      triggerDownload('edges.csv', IO.toEdgesCSV(state.graph), 'text/csv;charset=utf-8');
+      triggerDownload(downloadName('_edges.csv'), IO.toEdgesCSV(state.graph), 'text/csv;charset=utf-8');
       showToast(tr('toastExported') + ' (edges.csv)');
     });
     document.getElementById('exp-csv-both').addEventListener('click', function () {
-      triggerDownload('nodes.csv', IO.toNodesCSV(state.graph), 'text/csv;charset=utf-8');
+      triggerDownload(downloadName('_nodes.csv'), IO.toNodesCSV(state.graph), 'text/csv;charset=utf-8');
       setTimeout(function () {
-        triggerDownload('edges.csv', IO.toEdgesCSV(state.graph), 'text/csv;charset=utf-8');
+        triggerDownload(downloadName('_edges.csv'), IO.toEdgesCSV(state.graph), 'text/csv;charset=utf-8');
       }, 220);
       showToast(tr('toastExported') + ' (nodes.csv + edges.csv)');
     });
     document.getElementById('exp-json').addEventListener('click', function () {
-      triggerDownload('network-graphology.json', IO.toGraphologyJSON(state.graph), 'application/json;charset=utf-8');
+      triggerDownload(downloadName('.json'), IO.toGraphologyJSON(state.graph), 'application/json;charset=utf-8');
       showToast(tr('toastExported') + ' (.json)');
     });
     document.getElementById('exp-png').addEventListener('click', exportPNG);
     document.getElementById('exp-svg').addEventListener('click', function () {
       var built = buildExportSVGString();
-      triggerDownload('network-graph.svg', built.svg, 'image/svg+xml;charset=utf-8');
+      triggerDownload(downloadName('.svg'), built.svg, 'image/svg+xml;charset=utf-8');
       showToast(tr('toastExported') + ' (.svg)');
     });
   }
