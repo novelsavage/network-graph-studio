@@ -2958,6 +2958,7 @@
       el.classList.toggle('is-on', el.getAttribute('data-lang-opt') === state.lang);
     });
     if (btnLang) {
+      btnLang.classList.toggle('is-en', state.lang === 'en');
       var langTip = state.lang === 'ja' ? '表示言語：日本語（押すと English）' : 'Language: English (press for 日本語)';
       btnLang.title = langTip;
       btnLang.setAttribute('aria-label', langTip);

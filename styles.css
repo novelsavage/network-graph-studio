@@ -553,31 +553,45 @@ button, input, select, textarea {
   font-weight: 700;
 }
 
-/* JP / EN toggle: the current language is the filled half */
-.lang-toggle {
+/* JP / EN switch in the style of the iPhone switch (UISwitch 51x31 with a 27 knob, scaled to 38x23):
+   gray track with the knob on the left = JP, green track with the knob on the right = EN */
+.lang-switch {
   display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--surface-2);
+  align-items: center;
+  gap: 7px;
 }
 .lang-opt {
-  min-width: 30px;
-  padding: 1px 8px;
-  border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  line-height: 16px;
-  text-align: center;
-  color: var(--sub);
-  transition: background 160ms ease, color 160ms ease;
+  color: var(--faint);
+  transition: color 200ms ease;
 }
-.lang-opt.is-on {
-  background: var(--ink);
-  color: #fff;
+.lang-opt.is-on { color: var(--ink); }
+.ios-track {
+  position: relative;
+  width: 38px;
+  height: 23px;
+  border-radius: 999px;
+  background: #e5e5ea;
+  transition: background 250ms ease;
 }
-.rail-btn.is-compact:hover .lang-opt:not(.is-on) { color: var(--ink); }
+.ios-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .06);
+  transition: transform 250ms cubic-bezier(.3, .7, .4, 1);
+}
+#btn-lang.is-en .ios-track { background: #34c759; }
+#btn-lang.is-en .ios-knob { transform: translateX(15px); }
+@media (prefers-reduced-motion: reduce) {
+  .ios-track, .ios-knob, .lang-opt { transition: none; }
+}
 
 .rail-count {
   margin-left: auto;
@@ -2735,13 +2749,23 @@ button, input, select, textarea {
   .rail-mono {
     font-size: 9.5px;
   }
-  .lang-toggle { padding: 1px; }
-  .lang-opt {
-    min-width: 0;
-    padding: 1px 3px;
-    font-size: 9.5px;
-    line-height: 14px;
+  /* Phones: the 44px button only fits the switch; the knob shows the language */
+  .lang-switch .lang-opt { display: none; }
+  .ios-track { width: 36px; height: 22px; }
+  .ios-knob { width: 18px; height: 18px; }
+  #btn-lang.is-en .ios-knob { transform: translateX(14px); }
+  .ios-knob::after {
+    content: 'JP';
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    font-weight: 800;
+    color: var(--ink);
   }
+  #btn-lang.is-en .ios-knob::after { content: 'EN'; }
   .data-drawer {
     top: 72px;
     left: 10px;
