@@ -70,6 +70,7 @@
 
     <!-- Right Floating Rail: Upload / Download / Data Table Toggle / Language -->
     <nav class="right-rail" id="right-rail" aria-label="Data actions">
+      <div class="rail-group" role="group" aria-label="データ管理" data-i18n-tip="railGroupData">
       <button data-i18n-tip="tipUpload" type="button" id="btn-import" class="rail-btn" title="ファイルをアップロード (GEXF / GraphML / CSV / JSON)">
         <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M11 14.5 V4.5"/>
@@ -88,8 +89,6 @@
         <span data-i18n="downloadBtn">ダウンロード</span>
       </button>
 
-      <span class="rail-sep" aria-hidden="true"></span>
-
       <button data-i18n-tip="tipTable" type="button" id="btn-table-toggle" class="rail-btn" aria-expanded="false" title="点と線のデータ表を開く / 閉じる">
         <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="16" height="14" rx="2.5"/>
@@ -100,6 +99,11 @@
         <span class="rail-count" id="rail-count">5</span>
       </button>
 
+      </div>
+
+      <span class="rail-sep" aria-hidden="true"></span>
+
+      <div class="rail-group" role="group" aria-label="ヘルプと言語" data-i18n-tip="railGroupHelp">
       <button type="button" id="btn-help" class="rail-btn" title="使い方 (?)" aria-label="使い方 (?)">
         <svg viewBox="0 0 22 22" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"/>
@@ -121,6 +125,7 @@
       <button type="button" id="btn-lang" class="rail-btn is-compact" title="日本語 / English">
         <span class="rail-mono">JP / EN</span>
       </button>
+      </div>
     </nav>
 
     <!-- Main Interactive Canvas Area (100% Full Viewport) -->

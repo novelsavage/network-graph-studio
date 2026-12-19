@@ -569,6 +569,9 @@ button, input, select, textarea {
   color: var(--t-blue-ink);
 }
 
+/* Groups only label the buttons for screen readers; the rail keeps its own layout */
+.rail-group { display: contents; }
+
 .rail-sep {
   height: 1px;
   background: var(--rule);
