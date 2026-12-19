@@ -122,12 +122,12 @@
         <span data-i18n="reportBtn">不具合報告</span>
       </button>
 
-      <button type="button" id="btn-lang" class="rail-btn is-compact" title="表示言語：日本語（押すと English）" aria-label="表示言語：日本語（押すと English）">
-        <span class="lang-toggle" aria-hidden="true">
-          <span class="lang-opt is-on" data-lang-opt="ja">JP</span>
-          <span class="lang-opt" data-lang-opt="en">EN</span>
+      <div id="btn-lang" class="rail-btn is-compact lang-group" role="group" aria-label="表示言語 / Language">
+        <span class="lang-toggle">
+          <button type="button" class="lang-opt is-on" data-lang-opt="ja" lang="ja" aria-pressed="true" aria-label="日本語" title="日本語で表示">JP</button>
+          <button type="button" class="lang-opt" data-lang-opt="en" lang="en" aria-pressed="false" aria-label="English" title="Show in English">EN</button>
         </span>
-      </button>
+      </div>
       </div>
     </nav>
 

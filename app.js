@@ -2955,13 +2955,10 @@
     });
     /* JP / EN toggle shows the current language */
     document.querySelectorAll('[data-lang-opt]').forEach(function (el) {
-      el.classList.toggle('is-on', el.getAttribute('data-lang-opt') === state.lang);
+      var on = el.getAttribute('data-lang-opt') === state.lang;
+      el.classList.toggle('is-on', on);
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    if (btnLang) {
-      var langTip = state.lang === 'ja' ? '表示言語：日本語（押すと English）' : 'Language: English (press for 日本語)';
-      btnLang.title = langTip;
-      btnLang.setAttribute('aria-label', langTip);
-    }
     /* Tooltips and screen-reader names follow the language too */
     document.querySelectorAll('[data-i18n-tip]').forEach(function (el) {
       var txt = tr(el.getAttribute('data-i18n-tip'));
@@ -3118,12 +3115,17 @@
     btnFit.addEventListener('click', fitToView);
     btnImport.addEventListener('click', openImportModal);
     btnExport.addEventListener('click', openExportModal);
-    btnLang.addEventListener('click', toggleLang);
+    /* JP and EN are separate buttons: pressing the current one does nothing */
+    btnLang.querySelectorAll('[data-lang-opt]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.getAttribute('data-lang-opt') !== state.lang) toggleLang();
+      });
+    });
     /* A button clicked with the mouse keeps focus, and the next shortcut key (A, C ...) then makes the
        browser draw its focus ring on it. Let go of focus after mouse clicks; keyboard presses (detail 0) keep it. */
     document.addEventListener('click', function (e) {
       if (!e.detail) return;
-      var b = e.target && e.target.closest && e.target.closest('.wb-btn, .rail-btn');
+      var b = e.target && e.target.closest && e.target.closest('.lang-opt, .wb-btn, .rail-btn');
       if (b && document.activeElement === b) b.blur();
     });
     btnHelp.addEventListener('click', openHelpModal);

@@ -553,31 +553,48 @@ button, input, select, textarea {
   font-weight: 700;
 }
 
-/* JP / EN toggle: the current language is the filled half */
+/* JP / EN toggle: two real buttons; the current language is filled in blue.
+   Contrast: white on #2b62a0 is 6.3:1, #33342f on #eeece4 is 11:1 (WCAG AA needs 4.5:1). */
+.lang-group { cursor: default; }
+.lang-group:hover { background: transparent; }
+.lang-group:active { transform: none; }
 .lang-toggle {
   display: inline-flex;
+  gap: 2px;
   padding: 2px;
-  border: 1px solid var(--rule);
+  border: 1px solid #bcb9ad;
   border-radius: 999px;
   background: var(--surface-2);
 }
 .lang-opt {
-  min-width: 30px;
-  padding: 1px 8px;
+  min-width: 36px;
+  height: 22px;
+  padding: 0 9px;
+  border: 0;
   border-radius: 999px;
+  background: transparent;
+  color: #33342f;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  line-height: 16px;
+  line-height: 22px;
   text-align: center;
-  color: var(--sub);
+  cursor: pointer;
   transition: background 160ms ease, color 160ms ease;
 }
+.lang-opt:hover:not(.is-on) { background: #e2dfd5; }
 .lang-opt.is-on {
-  background: var(--ink);
+  background: var(--blue);
   color: #fff;
+  cursor: default;
 }
-.rail-btn.is-compact:hover .lang-opt:not(.is-on) { color: var(--ink); }
+.lang-opt:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .lang-opt.is-on { outline: 2px solid CanvasText; }
+}
 
 .rail-count {
   margin-left: auto;
@@ -2735,12 +2752,17 @@ button, input, select, textarea {
   .rail-mono {
     font-size: 9.5px;
   }
-  .lang-toggle { padding: 1px; }
+  /* Phones: stack JP over EN so each target stays at least 24px tall */
+  .rail-btn.lang-group { height: auto; padding: 2px 0; }
+  .lang-toggle { flex-direction: column; padding: 2px; border-radius: 12px; }
   .lang-opt {
     min-width: 0;
-    padding: 1px 3px;
-    font-size: 9.5px;
-    line-height: 14px;
+    width: 36px;
+    height: 24px;
+    padding: 0;
+    font-size: 10px;
+    line-height: 24px;
+    border-radius: 9px;
   }
   .data-drawer {
     top: 72px;
