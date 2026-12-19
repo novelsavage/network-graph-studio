@@ -2953,6 +2953,15 @@
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       el.textContent = tr(el.getAttribute('data-i18n'));
     });
+    /* JP / EN toggle shows the current language */
+    document.querySelectorAll('[data-lang-opt]').forEach(function (el) {
+      el.classList.toggle('is-on', el.getAttribute('data-lang-opt') === state.lang);
+    });
+    if (btnLang) {
+      var langTip = state.lang === 'ja' ? '表示言語：日本語（押すと English）' : 'Language: English (press for 日本語)';
+      btnLang.title = langTip;
+      btnLang.setAttribute('aria-label', langTip);
+    }
     /* Tooltips and screen-reader names follow the language too */
     document.querySelectorAll('[data-i18n-tip]').forEach(function (el) {
       var txt = tr(el.getAttribute('data-i18n-tip'));

@@ -553,6 +553,32 @@ button, input, select, textarea {
   font-weight: 700;
 }
 
+/* JP / EN toggle: the current language is the filled half */
+.lang-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.lang-opt {
+  min-width: 30px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  color: var(--sub);
+  transition: background 160ms ease, color 160ms ease;
+}
+.lang-opt.is-on {
+  background: var(--ink);
+  color: #fff;
+}
+.rail-btn.is-compact:hover .lang-opt:not(.is-on) { color: var(--ink); }
+
 .rail-count {
   margin-left: auto;
   font-family: var(--font-mono);
@@ -2708,6 +2734,13 @@ button, input, select, textarea {
   }
   .rail-mono {
     font-size: 9.5px;
+  }
+  .lang-toggle { padding: 1px; }
+  .lang-opt {
+    min-width: 0;
+    padding: 1px 3px;
+    font-size: 9.5px;
+    line-height: 14px;
   }
   .data-drawer {
     top: 72px;
