@@ -65,16 +65,6 @@
 | **Graphology / D3 / AUDIOGRAPH JSON** | ✅ | ✅ | Gephi Lite（読み込み）/ Sigma.js / D3.js / AUDIOGRAPH |
 | **PNG（2 倍）/ SVG（凡例・タイトル付き）** | — | ✅ | Week 12 の宿題提出、発表資料 |
 
-```mermaid
-flowchart LR
-  A["Excel / Google Sheets<br>nodes.csv + edges.csv"] --> S["NetGraph Studio"]
-  B["Gephi / Cytoscape<br>.gexf / .graphml"] --> S
-  C["D3 / AUDIOGRAPH<br>.json"] --> S
-  S --> D["Gephi Lite で分析<br>.gexf"]
-  S --> E["宿題・スライド<br>PNG / SVG"]
-  S --> F["表計算で集計<br>CSV"]
-```
-
 ファイルはキャンバスにドラッグ＆ドロップしても読み込めます。読み込めなかったときは理由が日本語で出て、そこから不具合報告も送れます。CSV に書き出すとき、`=` などで始まる値には先頭に `'` を付け、Excel で数式として動かないようにしています。
 
 ## ワークショップのスライド
